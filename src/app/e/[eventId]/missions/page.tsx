@@ -37,8 +37,8 @@ export default function MissionsPage() {
             key={t}
             onClick={() => setTab(t)}
             className={cx(
-              "flex-1 rounded-full py-2 text-sm font-semibold",
-              tab === t ? "bg-indigo-600 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200",
+              "flex-1 rounded-none py-2 text-sm font-bold",
+              tab === t ? "bg-brand-600 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200",
             )}
           >
             {t === "remaining" ? `Remaining (${remaining.length})` : `Completed (${completed.length})`}
@@ -60,7 +60,7 @@ export default function MissionsPage() {
               <li key={m.id}>
                 <button
                   onClick={() => setOpen(m)}
-                  className="flex w-full items-center gap-3 rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-zinc-100 active:bg-zinc-50"
+                  className="flex w-full items-center gap-3 rounded-none bg-white p-4 text-left shadow-sm ring-1 ring-zinc-300 active:bg-zinc-50"
                 >
                   <span className="text-2xl">{typeIcon[m.type]}</span>
                   <span className="min-w-0 flex-1">
@@ -68,7 +68,7 @@ export default function MissionsPage() {
                     <span className="block truncate text-sm text-zinc-500">{m.description}</span>
                   </span>
                   <span className="flex flex-col items-end gap-1">
-                    <Badge tone={s ? (s.status === "approved" ? "green" : "amber") : "indigo"}>
+                    <Badge tone={s ? (s.status === "approved" ? "green" : "amber") : "brand"}>
                       {s ? (s.status === "approved" ? `+${s.points_awarded}` : "Pending") : `${m.points} pts`}
                     </Badge>
                     {m.needs_approval && !s && <span className="text-[10px] text-zinc-400">host reviews</span>}

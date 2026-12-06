@@ -7,12 +7,15 @@ export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(" ");
 }
 
+// Engineers Australia button styles: solid red ("Become a member"), outlined red
+// ("My account"), plain text, and solid navy for destructive actions so they
+// never look like the primary red button next to them.
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 const variants: Record<Variant, string> = {
-  primary: "bg-indigo-600 text-white hover:bg-indigo-500 disabled:bg-indigo-300",
-  secondary: "bg-zinc-100 text-zinc-900 hover:bg-zinc-200 disabled:text-zinc-400",
-  ghost: "bg-transparent text-zinc-700 hover:bg-zinc-100",
-  danger: "bg-red-600 text-white hover:bg-red-500 disabled:bg-red-300",
+  primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300",
+  secondary: "border-2 border-brand-600 bg-white text-brand-600 hover:bg-brand-50 disabled:border-brand-300 disabled:text-brand-300",
+  ghost: "bg-transparent text-navy hover:bg-navy-50",
+  danger: "bg-navy text-white hover:bg-navy-800 disabled:bg-navy-300",
 };
 
 export function Button({
@@ -27,7 +30,7 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 rounded-none px-4 py-3 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed",
         variants[variant],
         className,
       )}
@@ -53,7 +56,7 @@ export function LinkButton({
     <Link
       href={href}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold transition",
+        "inline-flex items-center justify-center gap-2 rounded-none px-4 py-3 text-base font-bold transition",
         variants[variant],
         className,
       )}
@@ -68,7 +71,7 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
     <input
       {...rest}
       className={cx(
-        "w-full rounded-xl border border-zinc-300 bg-white px-4 py-3 text-base outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200",
+        "w-full rounded-none border border-zinc-400 bg-white px-4 py-3 text-base outline-none focus:border-navy focus:ring-2 focus:ring-navy-100",
         className,
       )}
     />
@@ -76,28 +79,28 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
 }
 
 export function Label({ children }: { children: React.ReactNode }) {
-  return <label className="mb-1 block text-sm font-medium text-zinc-600">{children}</label>;
+  return <label className="mb-1 block text-sm font-bold text-zinc-700">{children}</label>;
 }
 
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cx("rounded-2xl bg-white p-4 shadow-sm ring-1 ring-zinc-100", className)}>{children}</div>;
+  return <div className={cx("rounded-none border border-zinc-300 bg-white p-4", className)}>{children}</div>;
 }
 
 export function Badge({
   tone = "zinc",
   children,
 }: {
-  tone?: "zinc" | "indigo" | "green" | "amber" | "red";
+  tone?: "zinc" | "brand" | "green" | "amber" | "red";
   children: React.ReactNode;
 }) {
   const tones = {
     zinc: "bg-zinc-100 text-zinc-700",
-    indigo: "bg-indigo-100 text-indigo-700",
-    green: "bg-green-100 text-green-700",
+    brand: "bg-brand-50 text-brand-700",
+    green: "bg-green-100 text-green-800",
     amber: "bg-amber-100 text-amber-800",
-    red: "bg-red-100 text-red-700",
+    red: "bg-brand-600 text-white",
   };
-  return <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-semibold", tones[tone])}>{children}</span>;
+  return <span className={cx("rounded-none px-2 py-0.5 text-xs font-bold", tones[tone])}>{children}</span>;
 }
 
 export function Spinner({ className }: { className?: string }) {
@@ -121,14 +124,14 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
 export function Empty({ title, body }: { title: string; body?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-1 p-10 text-center">
-      <p className="font-semibold text-zinc-700">{title}</p>
+      <p className="font-bold text-zinc-700">{title}</p>
       {body && <p className="text-sm text-zinc-500">{body}</p>}
     </div>
   );
 }
 
 export function ErrorBox({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{children}</div>;
+  return <div className="rounded-none border-l-4 border-brand-600 bg-brand-50 p-3 text-sm text-brand-900">{children}</div>;
 }
 
 export function ProgressBar({ value, label }: { value: number; label?: string }) {
@@ -140,8 +143,8 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
           <span>{Math.round(value)}%</span>
         </div>
       )}
-      <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-200">
-        <div className="h-full rounded-full bg-indigo-600 transition-all" style={{ width: `${value}%` }} />
+      <div className="h-2 w-full overflow-hidden rounded-none bg-zinc-200">
+        <div className="h-full bg-brand-600 transition-all" style={{ width: `${value}%` }} />
       </div>
     </div>
   );
@@ -156,10 +159,10 @@ export function Toast({ message, tone = "zinc" }: { message: string | null; tone
     return () => clearTimeout(t);
   }, [message]);
   if (!message || dismissed === message) return null;
-  const tones = { zinc: "bg-zinc-900 text-white", green: "bg-green-600 text-white", red: "bg-red-600 text-white" };
+  const tones = { zinc: "bg-navy text-white", green: "bg-green-700 text-white", red: "bg-brand-600 text-white" };
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
-      <div className={cx("rounded-full px-5 py-2.5 text-sm font-semibold shadow-lg", tones[tone])}>{message}</div>
+      <div className={cx("rounded-none px-5 py-2.5 text-sm font-bold shadow-lg", tones[tone])}>{message}</div>
     </div>
   );
 }
@@ -178,14 +181,14 @@ export function Sheet({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-navy/70 sm:items-center" onClick={onClose}>
       <div
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-lg sm:rounded-3xl"
+        className="max-h-[92vh] w-full overflow-y-auto rounded-none bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="rounded-full p-2 text-zinc-500 hover:bg-zinc-100" aria-label="Close">
+          <button onClick={onClose} className="rounded-none p-2 text-zinc-500 hover:bg-zinc-100" aria-label="Close">
             ✕
           </button>
         </div>

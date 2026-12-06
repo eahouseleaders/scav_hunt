@@ -1,4 +1,4 @@
-# Scav Hunt
+# ESS2026 Scavenger Hunt
 
 A Goosechase-style scavenger hunt: missions, photo/video/text submissions, a live feed and a leaderboard. Next.js on Vercel, Clerk for sign-in, Supabase for the database, storage and realtime.
 

@@ -79,7 +79,7 @@ export default function HostReview() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={cx("rounded-full px-3 py-1.5 text-sm font-semibold", filter === f ? "bg-zinc-900 text-white" : "bg-white ring-1 ring-zinc-200")}
+            className={cx("rounded-none px-3 py-1.5 text-sm font-bold", filter === f ? "bg-navy text-white" : "bg-white ring-1 ring-zinc-200")}
           >
             {f} ({counts[f]})
           </button>
@@ -153,7 +153,7 @@ function ReviewControls({
           <Button variant="danger" className="flex-1 py-2 text-sm" onClick={() => onReject(comment)}>✕ Reject</Button>
         )}
       </div>
-      <button className="text-xs text-indigo-600 underline" onClick={() => setMore((m) => !m)}>
+      <button className="text-xs text-brand-600 underline" onClick={() => setMore((m) => !m)}>
         {more ? "Less" : "Comment, bonus, hide…"}
       </button>
       {more && (

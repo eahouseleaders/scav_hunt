@@ -20,8 +20,8 @@ export default function LeaderboardPage() {
           <li
             key={r.team_id}
             className={cx(
-              "relative overflow-hidden rounded-2xl bg-white p-4 shadow-sm ring-1",
-              r.team_id === team.id ? "ring-indigo-400" : "ring-zinc-100",
+              "relative overflow-hidden rounded-none bg-white p-4 shadow-sm ring-1",
+              r.team_id === team.id ? "ring-brand-400" : "ring-zinc-300",
             )}
           >
             <div
@@ -33,7 +33,7 @@ export default function LeaderboardPage() {
               <TeamDot colour={r.colour} className="h-4 w-4" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-bold">
-                  {r.name} {r.team_id === team.id && <span className="text-xs font-semibold text-indigo-600">(you)</span>}
+                  {r.name} {r.team_id === team.id && <span className="text-xs font-semibold text-brand-600">(you)</span>}
                 </span>
                 <span className="block text-xs text-zinc-500">
                   {r.completed} / {missions.length} missions

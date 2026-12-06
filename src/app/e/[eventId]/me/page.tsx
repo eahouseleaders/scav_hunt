@@ -32,7 +32,7 @@ export default function MePage() {
   return (
     <main className="flex flex-1 flex-col gap-4 p-4">
       <Card className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100 text-xl font-bold text-indigo-700">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-xl font-bold text-brand-700">
           {player.display_name.slice(0, 1).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">

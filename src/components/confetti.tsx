@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-const COLOURS = ["#4f46e5", "#22c55e", "#f59e0b", "#ef4444", "#ec4899", "#06b6d4"];
+const COLOURS = ["#001f30", "#e60000", "#f2a600", "#257de0", "#00b894", "#ffffff"];
 
 /** A short burst of CSS confetti. Re-fires whenever `fire` changes to a new truthy value. */
 export function Confetti({ fire }: { fire: number | string | null }) {

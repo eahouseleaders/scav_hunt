@@ -80,8 +80,8 @@ export function HostShell({ eventId, children }: { eventId: string; children: Re
               key={n.slug}
               href={href}
               className={cx(
-                "shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold",
-                active ? "bg-indigo-600 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200",
+                "shrink-0 rounded-none px-3 py-1.5 text-sm font-bold",
+                active ? "bg-brand-600 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200",
               )}
             >
               {n.label}

@@ -24,8 +24,8 @@ export function TabBar({ eventId }: { eventId: string }) {
               <Link
                 href={href}
                 className={cx(
-                  "flex flex-col items-center gap-0.5 py-2 text-xs font-medium",
-                  active ? "text-indigo-600" : "text-zinc-500",
+                  "-mt-px flex flex-col items-center gap-0.5 border-t-2 py-2 text-xs font-semibold",
+                  active ? "border-brand-600 text-brand-600" : "border-transparent text-zinc-500",
                 )}
               >
                 <span className="text-xl leading-none">{t.icon}</span>

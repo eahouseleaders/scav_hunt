@@ -39,7 +39,7 @@ export function MissionSheet({
     <>
       <Sheet open onClose={onClose} title={mission.title}>
         <div className="mb-3 flex items-center gap-2">
-          <Badge tone="indigo">{mission.points} pts</Badge>
+          <Badge tone="brand">{mission.points} pts</Badge>
           <Badge>{mission.type}</Badge>
           {mission.needs_approval && <Badge tone="amber">Host reviews</Badge>}
           {mission.capture_only && <Badge>Camera only</Badge>}
@@ -52,7 +52,7 @@ export function MissionSheet({
             <SubmissionCard submission={mine} mission={mission} team={team} onOpen={viewer.open} />
           </div>
         ) : !canSubmit ? (
-          <p className="rounded-xl bg-zinc-100 p-3 text-center text-sm text-zinc-600">Submissions are closed right now.</p>
+          <p className="rounded-none bg-zinc-100 p-3 text-center text-sm text-zinc-600">Submissions are closed right now.</p>
         ) : mission.type === "photo" ? (
           <PhotoSubmit mission={mission} onDone={done} />
         ) : mission.type === "video" ? (

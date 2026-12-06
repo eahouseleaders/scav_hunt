@@ -8,6 +8,7 @@ import { getSavedDisplayName, setLastEventId, setSavedDisplayName } from "@/lib/
 import { errorMessage } from "@/lib/format";
 import type { JoinResult, PublicEvent } from "@/lib/types";
 import { Button, Card, ErrorBox, Input, Label, Loading, TeamDot, cx } from "@/components/ui";
+import { BrandBar, Hero } from "@/components/brand";
 
 /**
  * Join flow: code → sign in or guest → name → team + team password.
@@ -176,8 +177,8 @@ function Join() {
                 key={t.id}
                 onClick={() => setTeamId(t.id)}
                 className={cx(
-                  "flex items-center gap-3 rounded-xl border-2 px-4 py-3 text-left font-semibold",
-                  teamId === t.id ? "border-indigo-600 bg-indigo-50" : "border-zinc-200 bg-white",
+                  "flex items-center gap-3 rounded-none border-2 px-4 py-3 text-left font-semibold",
+                  teamId === t.id ? "border-brand-600 bg-brand-50" : "border-zinc-200 bg-white",
                 )}
               >
                 <TeamDot colour={t.colour} className="h-4 w-4" />
@@ -212,10 +213,12 @@ function Join() {
 
 function Shell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
   return (
-    <main className="mx-auto flex w-full max-w-lg flex-1 flex-col justify-center p-5">
-      <h1 className="mb-1 text-3xl font-black tracking-tight">{title}</h1>
-      {subtitle && <p className="mb-5 text-zinc-500">{subtitle}</p>}
-      <Card>{children}</Card>
+    <main className="flex flex-1 flex-col">
+      <BrandBar />
+      <Hero title={title} subtitle={subtitle} compact />
+      <div className="mx-auto w-full max-w-lg p-5">
+        <Card>{children}</Card>
+      </div>
     </main>
   );
 }

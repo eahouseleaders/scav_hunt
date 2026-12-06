@@ -48,7 +48,7 @@ export function BroadcastCard({ onSent }: { onSent: () => void }) {
           rows={2}
           maxLength={500}
           placeholder="e.g. Bonus round! Double points on video missions for the next 15 minutes."
-          className="flex-1 rounded-xl border border-zinc-300 px-4 py-3 outline-none focus:border-indigo-500"
+          className="flex-1 rounded-none border border-zinc-300 px-4 py-3 outline-none focus:border-navy"
         />
         <Button type="submit" loading={busy} disabled={!message.trim()}>Send</Button>
       </form>

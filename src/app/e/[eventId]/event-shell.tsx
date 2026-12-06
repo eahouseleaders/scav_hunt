@@ -20,7 +20,9 @@ import {
 import { TabBar } from "@/components/tab-bar";
 import { UploadQueueBanner, useUploadQueue } from "@/components/upload-queue";
 import { BroadcastBanner } from "@/components/broadcasts";
-import { Loading, LinkButton } from "@/components/ui";
+import { Loading, LinkButton, TeamDot } from "@/components/ui";
+import { EALogo } from "@/components/brand";
+import { APP_NAME } from "@/lib/brand";
 import type { SubmissionRow } from "@/lib/types";
 
 export function EventShell({ eventId, children }: { eventId: string; children: React.ReactNode }) {
@@ -88,22 +90,28 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
   const { event: e } = value;
   const banner = !value.isOpen
     ? e.status === "ended" || (e.ends_at && now >= new Date(e.ends_at).getTime())
-      ? { tone: "bg-zinc-800", text: "The hunt has ended. Final standings are in." }
+      ? { tone: "bg-navy", text: "The hunt has ended. Final standings are in." }
       : e.starts_at && now < new Date(e.starts_at).getTime()
         ? { tone: "bg-amber-600", text: `Starts in ${countdown(e.starts_at, now)}` }
         : { tone: "bg-amber-600", text: "The hunt isn't open yet." }
     : e.ends_at
-      ? { tone: "bg-indigo-600", text: `⏱ ${countdown(e.ends_at, now)} left` }
+      ? { tone: "bg-navy", text: `⏱ ${countdown(e.ends_at, now)} left` }
       : null;
 
   return (
     <EventProvider value={value}>
       <div className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-20">
-        <header className="sticky top-0 z-20 bg-white/95 backdrop-blur">
-          <div className="flex items-center gap-2 px-4 py-3">
-            <span className="h-3 w-3 rounded-full" style={{ background: value.team.colour }} />
-            <h1 className="truncate font-bold">{e.name}</h1>
-            <span className="ml-auto truncate text-sm text-zinc-500">{value.team.name}</span>
+        <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur">
+          <div className="flex items-center gap-3 px-4 py-2">
+            <EALogo mark className="h-9" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <p className="truncate text-[10px] font-bold uppercase tracking-wider text-brand-600">{APP_NAME}</p>
+              <h1 className="truncate text-base font-bold">{e.name}</h1>
+            </div>
+            <span className="flex shrink-0 items-center gap-1.5 text-sm text-zinc-600">
+              <TeamDot colour={value.team.colour} />
+              <span className="max-w-24 truncate">{value.team.name}</span>
+            </span>
           </div>
           {banner && <div className={`${banner.tone} px-4 py-1.5 text-center text-sm font-semibold text-white`}>{banner.text}</div>}
           <UploadQueueBanner pending={uploads.pending} active={uploads.active} />

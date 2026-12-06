@@ -49,7 +49,7 @@ export default function HostHome() {
           {events.data?.map((ev) => (
             <li key={ev.id}>
               <Link href={`/host/${ev.id}`} className="block">
-                <Card className="flex items-center gap-3 hover:ring-indigo-300">
+                <Card className="flex items-center gap-3 hover:ring-brand-300">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-bold">{ev.name}</span>
                     <span className="font-mono text-sm text-zinc-500">{ev.join_code}</span>

@@ -77,7 +77,7 @@ export default function HostMissions() {
                 <p className="truncate text-sm text-zinc-500">{m.description}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   <Badge>{m.type}</Badge>
-                  <Badge tone="indigo">{m.points} pts</Badge>
+                  <Badge tone="brand">{m.points} pts</Badge>
                   {m.needs_approval && <Badge tone="amber">review</Badge>}
                   {m.capture_only && <Badge>camera only</Badge>}
                   {m.release_at && new Date(m.release_at) > new Date() && <Badge tone="zinc">scheduled</Badge>}
@@ -204,7 +204,7 @@ function MissionEditor({
             value={d.description}
             onChange={(e) => set("description", e.target.value)}
             rows={3}
-            className="w-full rounded-xl border border-zinc-300 px-4 py-3 outline-none focus:border-indigo-500"
+            className="w-full rounded-none border border-zinc-300 px-4 py-3 outline-none focus:border-navy"
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -216,7 +216,7 @@ function MissionEditor({
                   type="button"
                   key={t}
                   onClick={() => set("type", t)}
-                  className={cx("flex-1 rounded-lg py-2 text-sm font-semibold", d.type === t ? "bg-indigo-600 text-white" : "bg-zinc-100")}
+                  className={cx("flex-1 rounded-none py-2 text-sm font-semibold", d.type === t ? "bg-brand-600 text-white" : "bg-zinc-100")}
                 >
                   {t}
                 </button>
@@ -236,7 +236,7 @@ function MissionEditor({
               value={d.answers}
               onChange={(e) => set("answers", e.target.value)}
               rows={3}
-              className="w-full rounded-xl border border-zinc-300 px-4 py-3 font-mono text-sm outline-none focus:border-indigo-500"
+              className="w-full rounded-none border border-zinc-300 px-4 py-3 font-mono text-sm outline-none focus:border-navy"
             />
           </div>
         )}
