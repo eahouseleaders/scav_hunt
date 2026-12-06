@@ -392,6 +392,7 @@ grant select on public.leaderboard to authenticated;
 -- ─────────────────────────────────────────────────────────────
 
 -- Join page: look up an event and its teams by join code, before you're a player.
+-- Callable by anon too: the join page runs before sign-in. Returns only public info.
 create or replace function public.find_event_by_code(p_code text) returns jsonb
 language sql stable security definer set search_path = ''
 as $$
@@ -561,6 +562,7 @@ grant execute on function
   public.create_team(uuid, text, text, text),
   public.set_team_password(uuid, text)
 to authenticated;
+grant execute on function public.find_event_by_code(text) to anon;
 
 -- ─────────────────────────────────────────────────────────────
 -- Realtime: live feed, mission completion and leaderboard
