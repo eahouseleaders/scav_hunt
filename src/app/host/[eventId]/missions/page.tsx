@@ -5,6 +5,9 @@ import { useHost } from "@/components/host-context";
 import { errorMessage, UserError } from "@/lib/format";
 import type { MissionRow, MissionType } from "@/lib/types";
 import { Badge, Button, Card, ErrorBox, Input, Label, Sheet, cx } from "@/components/ui";
+import { CoverPicker } from "@/components/cover-picker";
+import { ImageIcon, LockIcon } from "@/components/icons";
+import { removeCover } from "@/lib/media/cover";
 
 type Draft = {
   title: string;
@@ -17,6 +20,7 @@ type Draft = {
   unlock_after_mission_id: string;
   unlock_at_points: string;
   answers: string;
+  cover_url: string;
 };
 
 const blank: Draft = {
@@ -30,6 +34,7 @@ const blank: Draft = {
   unlock_after_mission_id: "",
   unlock_at_points: "",
   answers: "",
+  cover_url: "",
 };
 
 export default function HostMissions() {
@@ -76,6 +81,14 @@ export default function HostMissions() {
                 <button onClick={() => move(m, -1)} disabled={i === 0} className="disabled:opacity-20">▲</button>
                 <button onClick={() => move(m, 1)} disabled={i === missions.length - 1} className="disabled:opacity-20">▼</button>
               </div>
+              <div className="hidden aspect-[16/9] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-100 text-zinc-400 sm:flex">
+                {m.cover_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={m.cover_url} alt="" className="h-full w-full object-cover" />
+                ) : (
+                  <ImageIcon className="h-6 w-6" />
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{m.title}</p>
                 <p className="truncate text-sm text-zinc-500">{m.description}</p>
@@ -85,7 +98,7 @@ export default function HostMissions() {
                   {m.needs_approval && <Badge tone="amber">review</Badge>}
                   {m.capture_only && <Badge>camera only</Badge>}
                   {m.release_at && new Date(m.release_at) > new Date() && <Badge tone="zinc">scheduled</Badge>}
-                  {(m.unlock_after_mission_id || m.unlock_at_points != null) && <Badge tone="zinc">🔒 unlockable</Badge>}
+                  {(m.unlock_after_mission_id || m.unlock_at_points != null) && <Badge tone="zinc"><span className="inline-flex items-center gap-1"><LockIcon className="h-3 w-3" /> unlockable</span></Badge>}
                   <Badge tone="green">{countFor(m.id)} done</Badge>
                 </div>
               </div>
@@ -147,6 +160,7 @@ function MissionEditor({
         unlock_after_mission_id: mission.unlock_after_mission_id ?? "",
         unlock_at_points: mission.unlock_at_points != null ? String(mission.unlock_at_points) : "",
         answers: (data?.answers ?? []).join("\n"),
+        cover_url: mission.cover_url ?? "",
       });
     })();
     return () => {
@@ -155,12 +169,20 @@ function MissionEditor({
   }, [mission, identity.supabase]);
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+  const originalCover = mission?.cover_url ?? "";
+
+  // Closing without saving: delete a cover that was uploaded but never saved.
+  function cancel() {
+    if (d.cover_url && d.cover_url !== originalCover) void removeCover(identity.supabase, d.cover_url);
+    onClose();
+  }
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
+      const coverChanged = d.cover_url !== originalCover;
       const row = {
         event_id: eventId,
         title: d.title.trim(),
@@ -172,6 +194,8 @@ function MissionEditor({
         release_at: d.release_at ? new Date(d.release_at).toISOString() : null,
         unlock_after_mission_id: d.unlock_after_mission_id || null,
         unlock_at_points: d.unlock_at_points.trim() ? Number(d.unlock_at_points) : null,
+        // Only sent when it changed, so editing still works before the covers migration is applied.
+        ...(coverChanged ? { cover_url: d.cover_url || null } : {}),
       };
       let id = mission?.id;
       if (id) {
@@ -192,6 +216,7 @@ function MissionEditor({
         const { error } = await identity.supabase.from("mission_answers").upsert({ mission_id: id, answers });
         if (error) throw error;
       }
+      if (coverChanged && originalCover) await removeCover(identity.supabase, originalCover);
       onSaved();
     } catch (err) {
       setError(errorMessage(err));
@@ -201,7 +226,7 @@ function MissionEditor({
   }
 
   return (
-    <Sheet open onClose={onClose} title={mission ? "Edit mission" : "New mission"}>
+    <Sheet open onClose={cancel} title={mission ? "Edit mission" : "New mission"}>
       <form onSubmit={save} className="space-y-3">
         <div>
           <Label>Title</Label>
@@ -216,6 +241,14 @@ function MissionEditor({
             className="w-full rounded-md border border-zinc-300 px-4 py-3 outline-none focus:border-navy"
           />
         </div>
+        <CoverPicker
+          supabase={identity.supabase}
+          eventId={eventId}
+          kind="mission"
+          value={d.cover_url}
+          onChange={(url) => set("cover_url", url)}
+          hint="Shown on the mission card and as a reference photo when players open the mission."
+        />
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label>Type</Label>

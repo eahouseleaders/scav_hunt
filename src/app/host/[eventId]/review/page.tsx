@@ -1,13 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useHost } from "@/components/host-context";
 import { MediaViewer, useViewer } from "@/components/media";
 import { SubmissionCard } from "@/components/submission-card";
 import { useSignedUrls, removeFiles } from "@/lib/supabase/storage";
 import { errorMessage } from "@/lib/format";
 import type { SubmissionRow } from "@/lib/types";
-import { Button, Empty, ErrorBox, Input, cx } from "@/components/ui";
+import { Button, Empty, ErrorBox, Input, PointsChip, Spinner, TeamDot, cx } from "@/components/ui";
+import { CheckIcon, GridIcon, InboxIcon, XIcon } from "@/components/icons";
+import { timeAgo } from "@/lib/format";
+import type { MissionRow, PlayerRow, TeamRow } from "@/lib/types";
 
 type Filter = "pending" | "all" | "approved" | "rejected" | "hidden";
 
@@ -15,6 +18,7 @@ type Filter = "pending" | "all" | "approved" | "rejected" | "hidden";
 export default function HostReview() {
   const { identity, event, submissions, missions, teams, players, refresh } = useHost();
   const [filter, setFilter] = useState<Filter>("pending");
+  const [mode, setMode] = useState<"queue" | "grid">("queue");
   const [error, setError] = useState<string | null>(null);
   const viewer = useViewer();
 
@@ -33,7 +37,7 @@ export default function HostReview() {
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const playerById = useMemo(() => new Map(players.map((p) => [p.user_id, p])), [players]);
 
-  async function update(s: SubmissionRow, patch: Partial<SubmissionRow>) {
+  async function update(s: SubmissionRow, patch: Partial<SubmissionRow>): Promise<boolean> {
     setError(null);
     const { error } = await identity.supabase
       .from("submissions")
@@ -41,6 +45,7 @@ export default function HostReview() {
       .eq("id", s.id);
     if (error) setError(errorMessage(error));
     refresh();
+    return !error;
   }
 
   async function adjust(s: SubmissionRow, delta: number, reason: string) {
@@ -84,10 +89,42 @@ export default function HostReview() {
             {f} ({counts[f]})
           </button>
         ))}
+        {filter === "pending" && (
+          <div className="ml-auto flex overflow-hidden rounded-md ring-1 ring-zinc-300" role="group" aria-label="Review layout">
+            <button
+              onClick={() => setMode("queue")}
+              aria-pressed={mode === "queue"}
+              className={cx("flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold", mode === "queue" ? "bg-brand-600 text-white" : "bg-white text-zinc-600")}
+            >
+              <InboxIcon className="h-4 w-4" /> One at a time
+            </button>
+            <button
+              onClick={() => setMode("grid")}
+              aria-pressed={mode === "grid"}
+              className={cx("flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold", mode === "grid" ? "bg-brand-600 text-white" : "bg-white text-zinc-600")}
+            >
+              <GridIcon className="h-4 w-4" /> Grid
+            </button>
+          </div>
+        )}
       </div>
       {error && <div className="mb-3"><ErrorBox>{error}</ErrorBox></div>}
       {list.length === 0 ? (
-        <Empty title={filter === "pending" ? "Queue is empty" : "Nothing here"} body={filter === "pending" ? "New submissions needing approval appear here live." : undefined} />
+        <Empty
+          art="inbox"
+          title={filter === "pending" ? "Queue is empty" : "Nothing here"}
+          body={filter === "pending" ? "New submissions needing approval appear here live." : undefined}
+        />
+      ) : filter === "pending" && mode === "queue" ? (
+        <ReviewQueue
+          items={list}
+          missionById={missionById}
+          teamById={teamById}
+          playerById={playerById}
+          onOpen={viewer.open}
+          onApprove={(s) => update(s, { status: "approved", points_awarded: missionById.get(s.mission_id)?.points ?? 0 })}
+          onReject={(s, comment) => update(s, { status: "rejected", points_awarded: 0, host_comment: comment || s.host_comment })}
+        />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((s) => {
@@ -147,10 +184,10 @@ function ReviewControls({
       <p className="text-xs text-zinc-500">by {by ?? "unknown"}</p>
       <div className="flex gap-2">
         {s.status !== "approved" && (
-          <Button className="flex-1 py-2 text-sm" onClick={onApprove}>✓ Approve +{missionPoints}</Button>
+          <Button className="flex-1 py-2 text-sm" onClick={onApprove}><CheckIcon className="h-4 w-4" /> Approve +{missionPoints}</Button>
         )}
         {s.status !== "rejected" && (
-          <Button variant="danger" className="flex-1 py-2 text-sm" onClick={() => onReject(comment)}>✕ Reject</Button>
+          <Button variant="danger" className="flex-1 py-2 text-sm" onClick={() => onReject(comment)}><XIcon className="h-4 w-4" /> Reject</Button>
         )}
       </div>
       <button className="text-xs text-brand-600 underline" onClick={() => setMore((m) => !m)}>
@@ -183,5 +220,211 @@ function ReviewControls({
         </div>
       )}
     </div>
+  );
+}
+
+const SWIPE = 120;
+
+/**
+ * Pending submissions one at a time, with the full-size photo or video.
+ * Keys: A or right arrow approves, R or left arrow rejects, S or down arrow skips.
+ * On a phone, swipe a photo right to approve or left to reject.
+ */
+function ReviewQueue({
+  items,
+  missionById,
+  teamById,
+  playerById,
+  onOpen,
+  onApprove,
+  onReject,
+}: {
+  items: SubmissionRow[];
+  missionById: Map<string, MissionRow>;
+  teamById: Map<string, TeamRow>;
+  playerById: Map<string, PlayerRow>;
+  onOpen: (s: SubmissionRow) => void;
+  onApprove: (s: SubmissionRow) => Promise<boolean>;
+  onReject: (s: SubmissionRow, comment: string) => Promise<boolean>;
+}) {
+  const [skipped, setSkipped] = useState<string[]>([]);
+  const ordered = useMemo(() => {
+    const later = new Set(skipped);
+    return [...items.filter((s) => !later.has(s.id)), ...items.filter((s) => later.has(s.id))];
+  }, [items, skipped]);
+  const current = ordered[0];
+  if (!current) return null;
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <p className="mb-2 text-sm text-zinc-600">
+        <span className="font-bold text-navy">{ordered.length}</span> waiting for review
+      </p>
+      <QueueCard
+        key={current.id}
+        s={current}
+        mission={missionById.get(current.mission_id)}
+        team={teamById.get(current.team_id)}
+        by={playerById.get(current.user_id)?.display_name}
+        canSkip={ordered.length > 1}
+        onOpen={() => onOpen(current)}
+        onApprove={() => onApprove(current)}
+        onReject={(c) => onReject(current, c)}
+        onSkip={() => setSkipped((k) => [...k.filter((id) => id !== current.id), current.id])}
+      />
+      <p className="mt-3 hidden text-center text-xs text-zinc-500 md:block">
+        Keyboard: <Kbd>A</Kbd> approve · <Kbd>R</Kbd> reject · <Kbd>S</Kbd> skip
+      </p>
+      <p className="mt-3 text-center text-xs text-zinc-500 md:hidden">Swipe a photo right to approve, left to reject.</p>
+    </div>
+  );
+}
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return <kbd className="rounded border border-zinc-300 bg-white px-1.5 py-0.5 font-mono text-[11px] text-zinc-700">{children}</kbd>;
+}
+
+function QueueCard({
+  s,
+  mission,
+  team,
+  by,
+  canSkip,
+  onOpen,
+  onApprove,
+  onReject,
+  onSkip,
+}: {
+  s: SubmissionRow;
+  mission?: MissionRow;
+  team?: TeamRow;
+  by?: string;
+  canSkip: boolean;
+  onOpen: () => void;
+  onApprove: () => Promise<boolean>;
+  onReject: (comment: string) => Promise<boolean>;
+  onSkip: () => void;
+}) {
+  const [comment, setComment] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [dx, setDx] = useState(0);
+  const [startX, setStartX] = useState<number | null>(null);
+  const { data: urls } = useSignedUrls([s.media_path]);
+  const src = s.media_path ? urls?.[s.media_path] : undefined;
+  const swipeable = s.media_type !== "video";
+
+  // Stays busy after a successful action until the item leaves the queue.
+  async function act(kind: "approve" | "reject") {
+    if (busy) return;
+    setBusy(true);
+    const ok = kind === "approve" ? await onApprove() : await onReject(comment);
+    if (!ok) {
+      setBusy(false);
+      setDx(0);
+    }
+  }
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || t?.closest("input, textarea, select")) return;
+      const k = e.key.toLowerCase();
+      if (k === "a" || k === "arrowright") void act("approve");
+      else if (k === "r" || k === "arrowleft") void act("reject");
+      else if ((k === "s" || k === "arrowdown") && canSkip) onSkip();
+      else return;
+      e.preventDefault();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const tilt = Math.max(-1, Math.min(1, dx / SWIPE));
+  return (
+    <article className="overflow-hidden rounded-md border border-zinc-300 bg-white">
+      <header className="flex flex-wrap items-center gap-2 px-4 py-3">
+        {team && <TeamDot colour={team.colour} />}
+        <span className="font-bold">{team?.name ?? "Team"}</span>
+        <span className="text-sm text-zinc-500">by {by ?? "unknown"} · {timeAgo(s.created_at)}</span>
+        {mission && <PointsChip className="ml-auto">{mission.points} pts</PointsChip>}
+      </header>
+      <div className="border-t border-zinc-200 px-4 py-2">
+        <p className="font-semibold">{mission?.title ?? "Mission"}</p>
+        {mission?.description && <p className="line-clamp-2 text-sm text-zinc-600">{mission.description}</p>}
+      </div>
+
+      <div
+        className="relative touch-pan-y select-none overflow-hidden bg-navy"
+        onPointerDown={(e) => {
+          if (!swipeable || busy) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setStartX(e.clientX);
+        }}
+        onPointerMove={(e) => startX !== null && setDx(e.clientX - startX)}
+        onPointerUp={() => {
+          if (startX === null) return;
+          setStartX(null);
+          if (dx > SWIPE) void act("approve");
+          else if (dx < -SWIPE) void act("reject");
+          else setDx(0);
+        }}
+        onPointerCancel={() => {
+          setStartX(null);
+          setDx(0);
+        }}
+      >
+        <div
+          className={startX === null ? "transition-transform duration-200" : undefined}
+          style={{ transform: dx ? `translateX(${dx}px) rotate(${tilt * 4}deg)` : undefined }}
+        >
+          {s.media_type === "photo" ? (
+            src ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={src} alt={mission?.title ?? ""} draggable={false} onDoubleClick={onOpen} className="max-h-[60vh] w-full object-contain" />
+            ) : (
+              <div className="flex h-72 items-center justify-center text-white/70"><Spinner /></div>
+            )
+          ) : s.media_type === "video" ? (
+            src ? (
+              <video src={src} controls playsInline preload="metadata" className="max-h-[60vh] w-full bg-black" />
+            ) : (
+              <div className="flex h-72 items-center justify-center text-white/70"><Spinner /></div>
+            )
+          ) : (
+            <div className="flex min-h-48 flex-col justify-center px-6 py-10 text-white">
+              <span className="text-xs font-bold uppercase tracking-wider text-white/60">Answer</span>
+              <p className="mt-1 text-2xl font-bold">{s.text_answer}</p>
+            </div>
+          )}
+        </div>
+        {tilt > 0.3 && (
+          <span className="pointer-events-none absolute left-4 top-4 border-2 border-green-400 bg-green-700/80 px-3 py-1 text-lg font-black text-white" style={{ opacity: tilt }}>
+            APPROVE
+          </span>
+        )}
+        {tilt < -0.3 && (
+          <span className="pointer-events-none absolute right-4 top-4 border-2 border-white bg-brand-600/90 px-3 py-1 text-lg font-black text-white" style={{ opacity: -tilt }}>
+            REJECT
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-3 p-4">
+        <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Reason, shown to the team if you reject (optional)" className="py-2 text-sm" />
+        <div className="flex gap-2">
+          <Button variant="danger" className="flex-1" onClick={() => act("reject")} disabled={busy}>
+            <XIcon className="h-5 w-5" /> Reject
+          </Button>
+          {canSkip && (
+            <Button variant="ghost" className="px-4" onClick={onSkip} disabled={busy}>
+              Skip
+            </Button>
+          )}
+          <Button className="flex-1" onClick={() => act("approve")} loading={busy}>
+            {!busy && <CheckIcon className="h-5 w-5" />} Approve +{mission?.points ?? 0}
+          </Button>
+        </div>
+      </div>
+    </article>
   );
 }

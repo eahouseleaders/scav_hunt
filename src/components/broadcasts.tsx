@@ -4,6 +4,7 @@ import { MegaphoneIcon, XIcon } from "@/components/icons";
 import { useState, useSyncExternalStore } from "react";
 import { timeAgo } from "@/lib/format";
 import type { BroadcastRow } from "@/lib/types";
+import { Empty } from "./ui";
 
 const KEY = "scav:dismissed-broadcast";
 const noop = () => () => {};
@@ -37,7 +38,7 @@ export function BroadcastBanner({ broadcasts }: { broadcasts: BroadcastRow[] }) 
 }
 
 export function BroadcastList({ broadcasts }: { broadcasts: BroadcastRow[] }) {
-  if (broadcasts.length === 0) return <p className="text-sm text-zinc-500">No messages from the host yet.</p>;
+  if (broadcasts.length === 0) return <Empty art="chat" title="No messages yet" body="Announcements from the host show up here." />;
   return (
     <ul className="space-y-2">
       {broadcasts.map((b) => (

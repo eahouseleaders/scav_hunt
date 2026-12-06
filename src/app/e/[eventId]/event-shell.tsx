@@ -27,6 +27,8 @@ import { LinkButton, TeamDot } from "@/components/ui";
 import { PlayerSkeleton } from "@/components/skeletons";
 import { EALogo } from "@/components/brand";
 import { ClockIcon } from "@/components/icons";
+import { LiveMoments } from "@/components/live-moments";
+import { WelcomeIntro } from "@/components/welcome-intro";
 import { APP_NAME } from "@/lib/brand";
 import type { SubmissionRow } from "@/lib/types";
 
@@ -138,6 +140,8 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
         {children}
       </div>
       <TabBar eventId={eventId} />
+      <LiveMoments />
+      <WelcomeIntro eventId={eventId} />
     </EventProvider>
   );
 }

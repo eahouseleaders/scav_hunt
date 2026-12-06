@@ -6,41 +6,25 @@ import { keys, useEventContext } from "@/components/event-context";
 import { errorMessage, timeAgo } from "@/lib/format";
 import type { SubmissionRow } from "@/lib/types";
 import { Button, ErrorBox, Input, Sheet } from "./ui";
+import { CommentIcon, HeartIcon, XIcon } from "./icons";
 
-function HeartIcon({ filled, className }: { filled: boolean; className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} aria-hidden>
-      <path d="M12 21s-7-4.6-9.3-9A5.3 5.3 0 0 1 12 6.3 5.3 5.3 0 0 1 21.3 12C19 16.4 12 21 12 21z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-function CommentIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
-      <path d="M4 5h16v11H9l-5 4V5z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Like + comment controls under a feed post. Counts update live through Realtime. */
-export function SocialBar({ submission }: { submission: SubmissionRow }) {
-  const { identity, event, likes, comments, isOpen } = useEventContext();
+/** Like state and actions for one post. Used by the like button and by double-tap on the photo. */
+export function useLike(submission: SubmissionRow) {
+  const { identity, event, likes } = useEventContext();
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const myLike = likes.some((l) => l.submission_id === submission.id && l.user_id === identity.uid);
-  const likeCount = likes.filter((l) => l.submission_id === submission.id).length;
-  const commentCount = comments.filter((c) => c.submission_id === submission.id).length;
+  const liked = likes.some((l) => l.submission_id === submission.id && l.user_id === identity.uid);
+  const count = likes.filter((l) => l.submission_id === submission.id).length;
 
-  async function toggleLike() {
-    if (busy) return;
+  async function set(next: boolean) {
+    if (busy || next === liked) return;
     setBusy(true);
     try {
-      if (myLike) {
-        await identity.supabase.from("likes").delete().eq("submission_id", submission.id).eq("user_id", identity.uid!);
-      } else {
+      if (next) {
         await identity.supabase.from("likes").insert({ submission_id: submission.id, event_id: event.id });
+      } else {
+        await identity.supabase.from("likes").delete().eq("submission_id", submission.id).eq("user_id", identity.uid!);
       }
       qc.invalidateQueries({ queryKey: keys.likes(event.id) });
     } finally {
@@ -48,12 +32,28 @@ export function SocialBar({ submission }: { submission: SubmissionRow }) {
     }
   }
 
+  return { liked, count, busy, like: () => set(true), toggle: () => set(!liked) };
+}
+
+/** Like + comment controls under a feed post. Counts update live through Realtime. */
+export function SocialBar({ submission }: { submission: SubmissionRow }) {
+  const { comments, isOpen } = useEventContext();
+  const [open, setOpen] = useState(false);
+  const like = useLike(submission);
+  const commentCount = comments.filter((c) => c.submission_id === submission.id).length;
+
   return (
     <>
       <div className="flex items-center gap-4 border-t border-zinc-100 px-3 py-2 text-sm text-zinc-600">
-        <button onClick={toggleLike} disabled={busy} className={`flex items-center gap-1.5 ${myLike ? "text-brand-600" : ""}`} aria-pressed={myLike} aria-label="Like">
-          <HeartIcon filled={myLike} className="h-5 w-5" />
-          <span className="tabular-nums">{likeCount}</span>
+        <button
+          onClick={like.toggle}
+          disabled={like.busy}
+          className={`flex items-center gap-1.5 ${like.liked ? "text-brand-600" : ""}`}
+          aria-pressed={like.liked}
+          aria-label="Like"
+        >
+          <HeartIcon filled={like.liked} className="h-5 w-5" />
+          <span className="tabular-nums">{like.count}</span>
         </button>
         <button onClick={() => setOpen(true)} className="flex items-center gap-1.5" aria-label="Comments">
           <CommentIcon className="h-5 w-5" />
@@ -111,7 +111,7 @@ function CommentsSheet({ submission, onClose, canPost }: { submission: Submissio
               <span className="font-semibold">{nameOf.get(c.user_id) ?? "Player"}</span>
               <span className="text-xs text-zinc-400">{timeAgo(c.created_at)}</span>
               {c.user_id === identity.uid && (
-                <button onClick={() => remove(c.id)} className="ml-auto text-xs text-zinc-400" aria-label="Delete comment">✕</button>
+                <button onClick={() => remove(c.id)} className="ml-auto text-zinc-400 hover:text-zinc-700" aria-label="Delete comment"><XIcon className="h-4 w-4" /></button>
               )}
             </div>
             <p className="whitespace-pre-wrap text-zinc-700">{c.body}</p>

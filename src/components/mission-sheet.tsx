@@ -9,6 +9,7 @@ import { VideoSubmit } from "@/components/submit/video-submit";
 import { TextSubmit } from "@/components/submit/text-submit";
 import { Badge, Sheet, Toast } from "@/components/ui";
 import { Confetti } from "@/components/confetti";
+import { LockIcon } from "@/components/icons";
 import type { MissionRow } from "@/lib/types";
 
 /** Mission detail + the right submit control for its type. */
@@ -40,7 +41,11 @@ export function MissionSheet({
   return (
     <>
       <Sheet open onClose={onClose} title={mission.title}>
-        <div className="mb-3 flex items-center gap-2">
+        {mission.cover_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={mission.cover_url} alt="" className="-mx-5 mb-4 aspect-[16/9] w-[calc(100%+2.5rem)] max-w-none object-cover" />
+        )}
+        <div className="mb-3 flex flex-wrap items-center gap-2">
           <Badge tone="brand">{mission.points} pts</Badge>
           <Badge>{mission.type}</Badge>
           {mission.needs_approval && <Badge tone="amber">Host reviews</Badge>}
@@ -54,7 +59,9 @@ export function MissionSheet({
             <SubmissionCard submission={mine} mission={mission} team={team} onOpen={viewer.open} />
           </div>
         ) : lockedReason ? (
-          <p className="bg-zinc-100 p-3 text-center text-sm text-zinc-600">🔒 {lockedReason}</p>
+          <p className="flex items-center justify-center gap-2 rounded-md bg-zinc-100 p-3 text-center text-sm text-zinc-600">
+            <LockIcon className="h-4 w-4 shrink-0" /> {lockedReason}
+          </p>
         ) : !canSubmit ? (
           <p className="rounded-md bg-zinc-100 p-3 text-center text-sm text-zinc-600">Submissions are closed right now.</p>
         ) : mission.type === "photo" ? (

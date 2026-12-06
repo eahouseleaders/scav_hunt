@@ -61,7 +61,7 @@ export default function MePage() {
           Team submissions <span className="text-sm font-normal text-zinc-500">({byMe.length} by you)</span>
         </h2>
         {mine.length === 0 ? (
-          <Empty title="Nothing yet" body="Your team's submissions, including rejected ones, show up here." />
+          <Empty art="camera" title="Nothing yet" body="Your team's submissions, including rejected ones, show up here." />
         ) : (
           <ul className="space-y-3">
             {mine.map((s) => (

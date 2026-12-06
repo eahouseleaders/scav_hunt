@@ -10,6 +10,7 @@ import type { JoinResult, PublicEvent } from "@/lib/types";
 import { Button, Card, ErrorBox, Input, Label, TeamDot, cx } from "@/components/ui";
 import { JoinSkeleton } from "@/components/skeletons";
 import { BrandBar, Hero } from "@/components/brand";
+import { CodeInput } from "@/components/code-input";
 
 /**
  * Join flow: code → sign in or guest → name → team + team password.
@@ -121,15 +122,7 @@ function Join() {
         >
           <div>
             <Label>Event code</Label>
-            <Input
-              value={code}
-              onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
-              placeholder="e.g. TEST2026"
-              autoCapitalize="characters"
-              autoComplete="off"
-              className="text-center font-mono text-2xl tracking-widest"
-              maxLength={12}
-            />
+            <CodeInput value={code} onChange={setCode} autoFocus={!code} />
           </div>
           {error && <ErrorBox>{error}</ErrorBox>}
           <Button type="submit" className="w-full" loading={busy} disabled={code.length < 4}>
@@ -144,7 +137,7 @@ function Join() {
   if (identity.kind === "loading") return <JoinSkeleton />;
   if (identity.kind === "none") {
     return (
-      <Shell title={event.name} subtitle="How do you want to play?">
+      <Shell title={event.name} subtitle="How do you want to play?" image={event.cover_url}>
         <div className="space-y-3">
           <SignInButton mode="modal">
             <Button className="w-full">Sign in (email or Google)</Button>
@@ -163,7 +156,7 @@ function Join() {
 
   // Step 3: name + team + password
   return (
-    <Shell title={event.name} subtitle="Pick your team">
+    <Shell title={event.name} subtitle="Pick your team" image={event.cover_url}>
       <form onSubmit={join} className="space-y-4">
         <div>
           <Label>Your name</Label>
@@ -212,11 +205,11 @@ function Join() {
   );
 }
 
-function Shell({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+function Shell({ title, subtitle, image, children }: { title: string; subtitle?: string; image?: string | null; children: React.ReactNode }) {
   return (
     <main className="flex flex-1 flex-col">
       <BrandBar />
-      <Hero title={title} subtitle={subtitle} compact />
+      <Hero title={title} subtitle={subtitle} image={image} compact />
       <div className="mx-auto w-full max-w-lg p-5">
         <Card>{children}</Card>
       </div>

@@ -1,9 +1,11 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import { timeAgo, pts } from "@/lib/format";
 import type { MissionRow, SubmissionRow, TeamRow } from "@/lib/types";
 import { SignedImage } from "./media";
 import { Badge, TeamDot, cx } from "./ui";
+import { CommentIcon, HeartIcon, PlayIcon } from "./icons";
 
 export function statusBadge(s: SubmissionRow) {
   if (s.status === "approved") return <Badge tone="green">+{s.points_awarded}</Badge>;
@@ -18,6 +20,7 @@ export function SubmissionCard({
   urls,
   onOpen,
   highlight,
+  onDoubleTap,
   children,
 }: {
   submission: SubmissionRow;
@@ -26,8 +29,32 @@ export function SubmissionCard({
   urls?: Record<string, string>;
   onOpen?: (s: SubmissionRow) => void;
   highlight?: boolean;
+  /** Double-tapping the photo or answer calls this (like). A single tap still opens the media. */
+  onDoubleTap?: () => void;
   children?: React.ReactNode;
 }) {
+  const [pop, setPop] = useState(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  // With double-tap on, a single tap waits a moment to see whether a second one follows.
+  const tap = (open?: () => void) => {
+    if (!onDoubleTap) return open?.();
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+      setPop((n) => n + 1);
+      onDoubleTap();
+    } else {
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        open?.();
+      }, 280);
+    }
+  };
+
   return (
     <article className={cx("overflow-hidden rounded-md bg-white shadow-sm ring-1", highlight ? "ring-brand-300" : "ring-zinc-300")}>
       <header className="flex items-center gap-2 px-3 py-2">
@@ -37,18 +64,30 @@ export function SubmissionCard({
       </header>
 
       {s.media_type ? (
-        <button className="relative block w-full bg-zinc-100" onClick={() => onOpen?.(s)}>
+        <button className="relative block w-full bg-zinc-100" onClick={() => tap(() => onOpen?.(s))}>
           <SignedImage path={s.thumb_path} alt={mission?.title ?? ""} urls={urls} className="aspect-square w-full object-cover" />
           {s.media_type === "video" && (
             <span className="absolute inset-0 flex items-center justify-center">
-              <span className="rounded-full bg-black/60 px-4 py-2 text-white">▶ {s.duration_s ? `${Math.round(s.duration_s)} s` : "Play"}</span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-black/60 px-4 py-2 text-white">
+                <PlayIcon className="h-4 w-4" /> {s.duration_s ? `${Math.round(s.duration_s)} s` : "Play"}
+              </span>
+            </span>
+          )}
+          {pop > 0 && (
+            <span key={pop} className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <HeartIcon filled className="heart-pop h-24 w-24 text-white drop-shadow-lg" />
             </span>
           )}
         </button>
       ) : (
-        <div className="px-3 pb-1 text-zinc-700">
+        <div className="relative px-3 pb-1 text-zinc-700" onClick={() => tap()}>
           <span className="text-xs uppercase tracking-wide text-zinc-400">Answer</span>
           <p className="font-medium">{s.text_answer}</p>
+          {pop > 0 && (
+            <span key={pop} className="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <HeartIcon filled className="heart-pop h-16 w-16 text-brand-600" />
+            </span>
+          )}
         </div>
       )}
 
@@ -57,7 +96,9 @@ export function SubmissionCard({
         <span className="ml-auto shrink-0">{statusBadge(s)}</span>
         {mission && s.status !== "approved" && <span className="text-xs text-zinc-400">{pts(mission.points)}</span>}
       </footer>
-      {s.host_comment && <p className="border-t border-zinc-100 px-3 py-2 text-sm text-zinc-600">💬 {s.host_comment}</p>}
+      {s.host_comment && <p className="flex items-start gap-2 border-t border-zinc-100 px-3 py-2 text-sm text-zinc-600">
+          <CommentIcon className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" /> {s.host_comment}
+        </p>}
       {children}
     </article>
   );

@@ -40,7 +40,7 @@ export default function HostPlayers() {
       </div>
       {error && <ErrorBox>{error}</ErrorBox>}
       {list.length === 0 ? (
-        <Empty title="No players yet" body="Players appear here as they join." />
+        <Empty art="missions" title="No players yet" body="Players appear here as they join. Share the QR code from the Settings tab." />
       ) : (
         <ul className="space-y-2">
           {list.map((p) => {

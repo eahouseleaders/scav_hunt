@@ -53,6 +53,8 @@ export interface MissionRow {
   radius_m: number | null;
   sort_order: number;
   difficulty: "easy" | "medium" | "hard" | null;
+  /** Optional host-chosen picture (public URL). Absent until the covers migration is applied. */
+  cover_url?: string | null;
   created_at: string;
 }
 

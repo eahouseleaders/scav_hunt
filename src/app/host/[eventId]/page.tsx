@@ -1,11 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useHost } from "@/components/host-context";
+import { useLeaderboard } from "@/components/event-context";
 import { errorMessage, randomJoinCode } from "@/lib/format";
+import { removeCover } from "@/lib/media/cover";
 import type { EventStatus } from "@/lib/types";
 import { Button, Card, ErrorBox, Input, Label, Toast } from "@/components/ui";
+import { CoverPicker } from "@/components/cover-picker";
+import { JoinShare } from "@/components/qr";
+import { MonitorIcon } from "@/components/icons";
 import { BroadcastCard } from "./broadcast-card";
+
+const BUCKET_MIN = 15;
+const BUCKETS = 12; // 3 hours of 15-minute bars
 
 function toLocalInput(iso: string | null) {
   if (!iso) return "";
@@ -18,7 +27,7 @@ function fromLocalInput(v: string) {
 }
 
 export default function HostSettings() {
-  const { identity, event, refresh, players, submissions } = useHost();
+  const { identity, event, refresh, players, submissions, teams } = useHost();
   const [name, setName] = useState(event.name);
   const [code, setCode] = useState(event.join_code);
   const [startsAt, setStartsAt] = useState(toLocalInput(event.starts_at));
@@ -27,9 +36,9 @@ export default function HostSettings() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const joinUrl = typeof window !== "undefined" ? `${window.location.origin}/join?code=${event.join_code}` : "";
+  const coverUrl = event.cover_url ?? "";
 
-  async function save(patch: Record<string, unknown>, msg = "Saved") {
+  async function save(patch: Record<string, unknown>, msg = "Saved"): Promise<boolean> {
     setBusy(true);
     setError(null);
     try {
@@ -38,11 +47,19 @@ export default function HostSettings() {
       refresh();
       // Trailing space alternates so the same message re-shows.
       setToast((prev) => (prev === msg ? msg + " " : msg));
+      return true;
     } catch (err) {
       setError(errorMessage(err));
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  async function setCover(url: string) {
+    const old = event.cover_url;
+    const ok = await save({ cover_url: url || null }, url ? "Cover saved" : "Cover removed");
+    if (ok && old && old !== url) await removeCover(identity.supabase, old);
   }
 
   const setStatus = (status: EventStatus) =>
@@ -50,10 +67,12 @@ export default function HostSettings() {
 
   return (
     <main className="grid gap-4 p-4 md:grid-cols-2">
+      <Stats />
+
       <Card>
         <h2 className="mb-3 font-bold">Status</h2>
         <p className="mb-3 text-sm text-zinc-600">
-          {players.length} players · {submissions.length} submissions
+          {teams.length} teams · {players.length} players · {submissions.length} submissions
         </p>
         <div className="flex flex-wrap gap-2">
           {event.status !== "live" && (
@@ -78,20 +97,37 @@ export default function HostSettings() {
 
       <Card>
         <h2 className="mb-3 font-bold">Join</h2>
-        <p className="font-mono text-3xl font-black tracking-widest">{event.join_code}</p>
-        <p className="mt-1 break-all text-sm text-zinc-600">{joinUrl}</p>
-        <div className="mt-3 flex gap-2">
-          <Button variant="secondary" onClick={() => navigator.clipboard.writeText(joinUrl).then(() => setToast("Link copied "))}>
-            Copy link
-          </Button>
-          <Button variant="secondary" onClick={() => { const c = randomJoinCode(); setCode(c); save({ join_code: c }, "New code"); }}>
+        <JoinShare code={event.join_code} eventName={event.name} onMessage={(m) => setToast((p) => (p === m ? m + " " : m))} />
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => { const c = randomJoinCode(); setCode(c); save({ join_code: c }, "New code"); }}>
             New code
           </Button>
+          <Link
+            href={`/host/${event.id}/screen`}
+            className="inline-flex items-center justify-center gap-2 rounded-md border-2 border-brand-600 bg-white px-3 py-2 text-sm font-bold text-brand-600 hover:bg-brand-50"
+          >
+            <MonitorIcon className="h-4 w-4" /> Open projector
+          </Link>
         </div>
-        <p className="mt-3 text-xs text-zinc-500">Put the link or code on a slide. Team passwords go to the team captains, not on the slide.</p>
+        <p className="mt-3 text-xs text-zinc-500">
+          Put the QR code or link on a slide, or open the projector view, which shows the QR code next to the leaderboard. Team passwords go to the team captains, not on the slide.
+        </p>
       </Card>
 
       <BroadcastCard onSent={() => setToast((p) => (p === "Sent" ? "Sent " : "Sent"))} />
+
+      <Card>
+        <h2 className="mb-3 font-bold">Event cover</h2>
+        <CoverPicker
+          supabase={identity.supabase}
+          eventId={event.id}
+          kind="event"
+          value={coverUrl}
+          onChange={setCover}
+          label="Cover photo (optional)"
+          hint="Shown beside the heading when players join and at the top of their missions page."
+        />
+      </Card>
 
       <Card className="md:col-span-2">
         <h2 className="mb-3 font-bold">Details</h2>
@@ -131,5 +167,83 @@ export default function HostSettings() {
       </Card>
       <Toast message={toast} tone="green" />
     </main>
+  );
+}
+
+/** Live numbers for the host: who's playing, what's waiting, and how busy the last few hours were. */
+function Stats() {
+  const { event, submissions, players, teams } = useHost();
+  const lb = useLeaderboard(event.id);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const { pending, lastHour, busiest, bars, peak } = useMemo(() => {
+    const live = submissions.filter((s) => s.status !== "rejected");
+    const pending = submissions.filter((s) => s.status === "pending").length;
+    const lastHour = live.filter((s) => now - new Date(s.created_at).getTime() < 3_600_000).length;
+    const perTeam = new Map<string, number>();
+    for (const s of live) perTeam.set(s.team_id, (perTeam.get(s.team_id) ?? 0) + 1);
+    const top = [...perTeam.entries()].sort((a, b) => b[1] - a[1])[0];
+    const busiest = top ? { name: teams.find((t) => t.id === top[0])?.name ?? "Unknown", count: top[1] } : null;
+    const bars = Array<number>(BUCKETS).fill(0);
+    for (const s of live) {
+      const ago = Math.floor((now - new Date(s.created_at).getTime()) / (BUCKET_MIN * 60_000));
+      if (ago >= 0 && ago < BUCKETS) bars[BUCKETS - 1 - ago]++;
+    }
+    return { pending, lastHour, busiest, bars, peak: Math.max(1, ...bars) };
+  }, [submissions, teams, now]);
+
+  const leader = lb.data?.[0];
+  return (
+    <section className="md:col-span-2" aria-label="Event stats">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile label="Players" value={players.length} sub={`${teams.length} teams`} />
+        <Tile label="Waiting for review" value={pending} sub={pending ? "Open the review queue" : "All caught up"} href={`/host/${event.id}/review`} hot={pending > 0} />
+        <Tile label="Posts in the last hour" value={lastHour} sub={`${submissions.length} in total`} />
+        <Tile
+          label={leader && leader.total > 0 ? "In the lead" : "Most active team"}
+          value={leader && leader.total > 0 ? leader.name : (busiest?.name ?? "–")}
+          sub={leader && leader.total > 0 ? `${leader.total} pts` : busiest ? `${busiest.count} posts` : "No posts yet"}
+          text
+        />
+      </div>
+      <Card className="mt-3">
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 className="font-bold">Activity</h2>
+          <span className="text-xs text-zinc-500">Posts per {BUCKET_MIN} min, last {(BUCKETS * BUCKET_MIN) / 60} h</span>
+        </div>
+        <div className="flex h-20 items-end gap-1" role="img" aria-label={`Posts per ${BUCKET_MIN} minutes over the last 3 hours: ${bars.join(", ")}`}>
+          {bars.map((n, i) => (
+            <div key={i} className="flex h-full flex-1 flex-col justify-end" title={`${n} post${n === 1 ? "" : "s"}`}>
+              <div className={n ? "bg-brand-600" : "bg-zinc-200"} style={{ height: n ? `${Math.max(8, (n / peak) * 100)}%` : "3px" }} />
+            </div>
+          ))}
+        </div>
+        <div className="mt-1 flex justify-between text-[10px] text-zinc-400">
+          <span>3 h ago</span>
+          <span>now</span>
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+function Tile({ label, value, sub, href, hot, text }: { label: string; value: string | number; sub?: string; href?: string; hot?: boolean; text?: boolean }) {
+  const body = (
+    <div className={`h-full border p-4 ${hot ? "border-brand-600 bg-brand-50" : "border-zinc-300 bg-white"} rounded-md`}>
+      <p className="text-xs font-bold uppercase tracking-wider text-zinc-500">{label}</p>
+      <p className={`mt-1 truncate font-black ${text ? "text-xl" : "text-3xl tabular-nums"} ${hot ? "text-brand-700" : "text-navy"}`}>{value}</p>
+      {sub && <p className="truncate text-xs text-zinc-500">{sub}</p>}
+    </div>
+  );
+  return href ? (
+    <Link href={href} className="block">
+      {body}
+    </Link>
+  ) : (
+    body
   );
 }

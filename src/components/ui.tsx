@@ -1,6 +1,7 @@
 "use client";
 
 import { XIcon } from "./icons";
+import { EmptyArt, type ArtKind } from "./illustrations";
 import Link from "next/link";
 import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
 
@@ -122,12 +123,26 @@ export function Loading({ label = "Loading…" }: { label?: string }) {
   );
 }
 
-export function Empty({ title, body }: { title: string; body?: string }) {
+export function Empty({ title, body, art }: { title: string; body?: string; art?: ArtKind }) {
   return (
     <div className="flex flex-col items-center justify-center gap-1 p-10 text-center">
+      {art && (
+        <div className="mb-2">
+          <EmptyArt kind={art} />
+        </div>
+      )}
       <p className="font-bold text-zinc-700">{title}</p>
-      {body && <p className="text-sm text-zinc-500">{body}</p>}
+      {body && <p className="max-w-xs text-sm text-zinc-500">{body}</p>}
     </div>
+  );
+}
+
+/** The points a mission is worth: solid red so it reads as the reward. */
+export function PointsChip({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <span className={cx("inline-block rounded-md bg-brand-600 px-2.5 py-1 text-sm font-black leading-none text-white tabular-nums", className)}>
+      {children}
+    </span>
   );
 }
 

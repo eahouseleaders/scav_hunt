@@ -35,33 +35,60 @@ export function Bracket({ side, className }: { side: "left" | "right"; className
       preserveAspectRatio="none"
       aria-hidden
       fill="none"
-      className={cx("w-5", side === "right" && "-scale-x-100", className)}
+      className={cx(!/(^|\s)(\w+:)?w-/.test(className ?? "") && "w-5", side === "right" && "-scale-x-100", className)}
     >
       <path d="M22 3 L3 13 V87 L22 97" stroke="#E60000" strokeWidth="5" strokeLinejoin="miter" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
-/** Navy hero band with the bracket motif, like the Membership page header. */
+/**
+ * Navy hero band, like the Membership page header. With `image`, the photo sits
+ * on the right and the red brackets frame it, as on engineersaustralia.org.au.
+ */
 export function Hero({
   title,
   subtitle,
   compact,
+  image,
   children,
 }: {
   title: string;
   subtitle?: string;
   compact?: boolean;
+  image?: string | null;
   children?: React.ReactNode;
 }) {
+  const heading = (
+    <>
+      <h1 className={cx("font-bold leading-tight tracking-tight", compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl")}>{title}</h1>
+      {subtitle && <p className={cx("text-white/90", compact ? "text-base" : "text-lg sm:text-xl")}>{subtitle}</p>}
+      {children}
+    </>
+  );
+
+  if (image) {
+    return (
+      <section className="bg-navy text-white">
+        <div className="mx-auto grid max-w-5xl sm:grid-cols-2">
+          <div className={cx("flex flex-col justify-center gap-3 px-6 sm:px-10", compact ? "py-7 sm:py-10" : "py-12 sm:py-20")}>{heading}</div>
+          <div className="relative h-44 sm:h-auto sm:min-h-56">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <Bracket side="left" className="absolute bottom-[14%] left-[12%] top-[14%] h-[72%] w-4 sm:w-6" />
+            <Bracket side="right" className="absolute bottom-[14%] right-[12%] top-[14%] h-[72%] w-4 sm:w-6" />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="bg-navy text-white">
       <div className={cx("relative mx-auto flex max-w-5xl flex-col gap-3 px-10 sm:px-16", compact ? "py-7 sm:py-9" : "py-12 sm:py-20")}>
         <Bracket side="left" className="absolute left-3 top-4 h-[calc(100%-2rem)] sm:left-6" />
         <Bracket side="right" className="absolute right-3 top-4 h-[calc(100%-2rem)] sm:right-6" />
-        <h1 className={cx("font-bold leading-tight tracking-tight", compact ? "text-3xl sm:text-4xl" : "text-4xl sm:text-6xl")}>{title}</h1>
-        {subtitle && <p className={cx("text-white/90", compact ? "text-base" : "text-lg sm:text-xl")}>{subtitle}</p>}
-        {children}
+        {heading}
       </div>
     </section>
   );

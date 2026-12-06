@@ -15,6 +15,7 @@
     "browser-image-compression": "^2.0.2",
     "mediabunny": "^1.66.5",
     "next": "16.5.0",
+    "qrcode.react": "^4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1",

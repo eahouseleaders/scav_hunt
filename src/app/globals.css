@@ -52,3 +52,26 @@ h3 {
   animation-fill-mode: forwards;
   border-radius: 2px;
 }
+
+/* Live-moment banner slides down from the header. */
+@keyframes moment-in {
+  0%   { transform: translateY(-12px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.moment-in { animation: moment-in 220ms ease-out both; }
+
+/* Heart that pops over a photo when it is double-tapped. */
+@keyframes heart-pop {
+  0%   { transform: scale(0.4); opacity: 0; }
+  25%  { transform: scale(1.15); opacity: 1; }
+  60%  { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.05); opacity: 0; }
+}
+.heart-pop { animation: heart-pop 750ms ease-out both; }
+
+/* People who ask for less motion get none of the above, and no confetti. */
+@media (prefers-reduced-motion: reduce) {
+  .moment-in,
+  .heart-pop { animation: none; }
+  .confetti-piece { display: none; }
+}
