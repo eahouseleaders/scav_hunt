@@ -48,3 +48,5 @@ scripts/fixtures/*
 
 # Browser smoke-test screenshots
 scripts/ui-smoke-*.png
+scripts/photo-e2e-*.png
+scripts/clerk-e2e-*.png

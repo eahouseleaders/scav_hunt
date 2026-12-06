@@ -115,14 +115,11 @@ export function PointsChart({
           <path key={t.id} d={path(t.id)} fill="none" stroke={t.colour} strokeWidth={2} strokeLinejoin="round" />
         ))}
         {teams.length <= 4 &&
-          teams.map((t) => {
-            const v = valueAt(t.id, series.tEnd);
-            return (
-              <text key={t.id} x={W - PR + 4} y={y(v) + 3} fontSize={9} fill="#3f3f46" fontWeight={600}>
-                {t.name} {v}
-              </text>
-            );
-          })}
+          endLabels(teams.map((t) => ({ id: t.id, name: t.name, v: valueAt(t.id, series.tEnd) })), y, PT + 6, H - PB).map((l) => (
+            <text key={l.id} x={W - PR + 4} y={l.y} fontSize={9} fill="#3f3f46" fontWeight={600}>
+              {l.name} {l.v}
+            </text>
+          ))}
 
         {hover !== null && (
           <g>
@@ -143,4 +140,21 @@ export function PointsChart({
       )}
     </figure>
   );
+}
+
+/**
+ * End-of-line labels, pushed apart so teams on the same score don't print on top of each other.
+ * Highest score first; each label sits at least one line below the one above it.
+ */
+function endLabels<T extends { v: number }>(items: T[], y: (v: number) => number, top: number, bottom: number): (T & { y: number })[] {
+  const GAP = 11;
+  const sorted = [...items].sort((a, b) => b.v - a.v).map((it) => ({ ...it, y: y(it.v) + 3 }));
+  for (let i = 0; i < sorted.length; i++) {
+    const min = i === 0 ? top : sorted[i - 1].y + GAP;
+    if (sorted[i].y < min) sorted[i].y = min;
+  }
+  // If the stack ran off the bottom, shift it back up as a block.
+  const overflow = (sorted.at(-1)?.y ?? 0) - bottom;
+  if (overflow > 0) for (const l of sorted) l.y -= overflow;
+  return sorted;
 }

@@ -33,6 +33,8 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 | `scripts/online-tests.mjs` | End-to-end checks against the real project: guest auth, join, RLS, text answers, storage policies, likes, comments, unlocks, Realtime. `node --env-file=.env.local scripts/online-tests.mjs` |
 | `scripts/db-check.mjs` | Tables, bucket and seed sanity check |
 | `scripts/ui-smoke.mjs` | Headless Chromium (phone + laptop) joins TEST2026 as a guest on the **live site** and checks every player tab renders. `node scripts/ui-smoke.mjs [baseUrl]` (first run: `npx playwright install chromium`) |
+| `scripts/photo-e2e.mjs` | Headless phone uploads a real photo on the **live site** as a guest and checks the thumbnail and full photo render; cleans up after itself. `node --env-file=.env.local scripts/photo-e2e.mjs` |
+| `scripts/clerk-e2e.mjs` | Same check signed in as **your own Clerk account** (10-minute sign-in token from `CLERK_SECRET_KEY`, session revoked at the end). Run it yourself: `node --env-file=.env.local scripts/clerk-e2e.mjs` |
 | `scripts/load-test.mjs` | 100 fake players hammering a **staging** project (service role; see the file header) |
 | `src/lib/media/` | Photo compression (1600 px JPEG), video transcoding (20 s, 720p H.264, Mediabunny/WebCodecs), uploads (TUS for video) |
 | `src/components/event-context.tsx` | Queries + Realtime subscription + 15 s polling fallback |
