@@ -3,14 +3,14 @@
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateEvent, useEventContext } from "@/components/event-context";
-import { mediaPath, thumbPath, removeFiles } from "@/lib/supabase/storage";
-import { uploadResumable, uploadSmall } from "@/lib/media/upload";
-import { compressPhoto } from "@/lib/media/photo";
+import { mediaPath, thumbPath } from "@/lib/supabase/storage";
+import { compressPhoto, makeThumbnail } from "@/lib/media/photo";
 import { compressVideo, wrapRecordedClip, type CompressedVideo } from "@/lib/media/video";
-import { errorMessage, isUniqueViolation } from "@/lib/format";
+import { isRetryable, performUpload, queue, supported, type QueuedUpload } from "@/lib/media/queue";
+import { errorMessage } from "@/lib/format";
 import type { MissionRow } from "@/lib/types";
 
-export type SubmitStage = "idle" | "compressing" | "uploading" | "saving" | "done" | "error";
+export type SubmitStage = "idle" | "compressing" | "uploading" | "saving" | "done" | "queued" | "error";
 
 export interface SubmitState {
   stage: SubmitStage;
@@ -18,10 +18,20 @@ export interface SubmitState {
   error: string | null;
 }
 
+interface Compressed {
+  full: Blob;
+  thumb: Blob;
+  ext: "jpg" | "mp4" | "webm";
+  contentType: string;
+  durationS?: number;
+}
+
 /**
- * Compress → upload → insert, for photo and video missions.
- * Handles the "a teammate got there first" race: the unique index rejects
- * the insert, we delete the orphaned files and show a friendly message.
+ * Compress → queue (IndexedDB) → upload → insert → dequeue.
+ * - Lost signal / closed tab: the item stays queued and useUploadQueue
+ *   retries when the app is back online ("queued" stage).
+ * - Teammate got there first: the unique index rejects the insert, files are
+ *   deleted, and the player sees a friendly message.
  */
 export function useSubmitMedia(mission: MissionRow) {
   const { identity, event, team, mySubmissionByMission } = useEventContext();
@@ -31,19 +41,9 @@ export function useSubmitMedia(mission: MissionRow) {
   const reset = useCallback(() => setState({ stage: "idle", progress: 0, error: null }), []);
 
   const run = useCallback(
-    async (job: (onProgress: (pct: number) => void) => Promise<{
-      full: Blob;
-      thumb: Blob;
-      ext: "jpg" | "mp4" | "webm";
-      contentType: string;
-      durationS?: number;
-    }>) => {
-      const { supabase, getAccessToken } = identity;
+    async (job: (onProgress: (pct: number) => void) => Promise<Compressed>) => {
       const id = crypto.randomUUID();
-      const main = mediaPath(event.id, team.id, id, "jpg");
-      let mainPath = main;
-      const thumb = thumbPath(event.id, team.id, id);
-
+      let item: QueuedUpload | null = null;
       try {
         if (mySubmissionByMission.has(mission.id)) {
           throw new Error("Your team already completed this one. See it in the feed!");
@@ -51,44 +51,38 @@ export function useSubmitMedia(mission: MissionRow) {
 
         setState({ stage: "compressing", progress: 0, error: null });
         const out = await job((p) => setState((s) => ({ ...s, progress: p })));
-        mainPath = mediaPath(event.id, team.id, id, out.ext);
+
+        item = {
+          id,
+          eventId: event.id,
+          missionId: mission.id,
+          missionTitle: mission.title,
+          teamId: team.id,
+          mediaType: mission.type === "video" ? "video" : "photo",
+          mainPath: mediaPath(event.id, team.id, id, out.ext),
+          thumbPath: thumbPath(event.id, team.id, id),
+          full: out.full,
+          thumb: out.thumb,
+          contentType: out.contentType,
+          durationS: out.durationS ?? null,
+          createdAt: Date.now(),
+          attempts: 0,
+        };
+        if (supported()) await queue.add(item).catch(() => {});
 
         setState({ stage: "uploading", progress: 0, error: null });
-        await uploadSmall(supabase, thumb, out.thumb, "image/jpeg");
-        if (out.ext === "jpg") {
-          await uploadSmall(supabase, mainPath, out.full, out.contentType);
-        } else {
-          const token = await getAccessToken();
-          if (!token) throw new Error("Not signed in");
-          await uploadResumable(token, mainPath, out.full, out.contentType, {
-            onProgress: (p) => setState((s) => ({ ...s, progress: p })),
-          });
-        }
+        await performUpload(identity, item, (p) => setState((s) => ({ ...s, progress: p })));
 
-        setState({ stage: "saving", progress: 100, error: null });
-        const { error } = await supabase.from("submissions").insert({
-          event_id: event.id,
-          mission_id: mission.id,
-          team_id: team.id,
-          media_type: mission.type,
-          media_path: mainPath,
-          thumb_path: thumb,
-          duration_s: out.durationS ?? null,
-          bytes: out.full.size,
-        });
-        if (error) {
-          await removeFiles(supabase, [mainPath, thumb]);
-          if (isUniqueViolation(error)) {
-            throw new Error("A teammate just completed this mission. See it in the feed!");
-          }
-          throw error;
-        }
+        if (supported()) await queue.remove(id).catch(() => {});
         invalidateEvent(qc, event.id);
         setState({ stage: "done", progress: 100, error: null });
       } catch (err) {
-        if ((err as DOMException)?.name !== "AbortError") {
-          await removeFiles(supabase, [mainPath, thumb]).catch(() => {});
+        if (item && isRetryable(err)) {
+          // Keep it queued; the app retries when back online.
+          setState({ stage: "queued", progress: 0, error: null });
+          return;
         }
+        if (item && supported()) await queue.remove(id).catch(() => {});
         setState({ stage: "error", progress: 0, error: errorMessage(err) });
       }
     },
@@ -105,32 +99,25 @@ export function useSubmitMedia(mission: MissionRow) {
   );
 
   const submitVideoFile = useCallback(
-    (file: File | Blob) =>
-      run(async (onProgress) => {
-        const c = await compressVideo(file, onProgress);
-        return videoOut(c);
-      }),
+    (file: File | Blob) => run(async (onProgress) => videoOut(await compressVideo(file, onProgress))),
     [run],
   );
 
   const submitRecordedClip = useCallback(
     (blob: Blob, durationS: number, alreadyCompressed: boolean) =>
-      run(async (onProgress) => {
-        const c = alreadyCompressed ? await wrapRecordedClip(blob, durationS) : await compressVideo(blob, onProgress);
-        return videoOut(c);
-      }),
+      run(async (onProgress) =>
+        videoOut(alreadyCompressed ? await wrapRecordedClip(blob, durationS) : await compressVideo(blob, onProgress)),
+      ),
     [run],
   );
 
   return { state, reset, submitPhoto, submitVideoFile, submitRecordedClip };
 }
 
-async function videoOut(c: CompressedVideo) {
-  const { makeThumbnail } = await import("@/lib/media/photo");
-  const thumb = await makeThumbnail(c.poster);
+async function videoOut(c: CompressedVideo): Promise<Compressed> {
   return {
     full: c.video,
-    thumb,
+    thumb: await makeThumbnail(c.poster),
     ext: c.ext,
     contentType: c.ext === "mp4" ? "video/mp4" : "video/webm",
     durationS: Math.round(c.durationS * 100) / 100,

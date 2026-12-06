@@ -5,6 +5,7 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useIdentity, type Identity } from "@/lib/supabase/client";
 import type {
+  BroadcastRow,
   EventRow,
   LeaderboardRow,
   MissionRow,
@@ -23,6 +24,7 @@ export const keys = {
   submissions: (id: string) => ["submissions", id] as const,
   leaderboard: (id: string) => ["leaderboard", id] as const,
   players: (id: string) => ["players", id] as const,
+  broadcasts: (id: string) => ["broadcasts", id] as const,
 };
 
 export function useEvent(eventId: string) {
@@ -141,6 +143,25 @@ export function usePlayers(eventId: string) {
   });
 }
 
+export function useBroadcasts(eventId: string) {
+  const supabase = useSupabaseReady();
+  return useQuery({
+    queryKey: keys.broadcasts(eventId),
+    enabled: !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from("broadcasts")
+        .select("*")
+        .eq("event_id", eventId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return data as BroadcastRow[];
+    },
+    refetchInterval: 30_000,
+  });
+}
+
 function useSupabaseReady(): SupabaseClient | null {
   const id = useIdentity();
   return id.kind === "loading" || id.kind === "none" ? null : id.supabase;
@@ -185,6 +206,11 @@ export function useEventRealtime(eventId: string, identity: Identity) {
       )
       .on(
         "postgres_changes",
+        { event: "INSERT", schema: "public", table: "broadcasts", filter: `event_id=eq.${eventId}` },
+        () => qc.invalidateQueries({ queryKey: keys.broadcasts(eventId) }),
+      )
+      .on(
+        "postgres_changes",
         { event: "UPDATE", schema: "public", table: "events", filter: `id=eq.${eventId}` },
         () => qc.invalidateQueries({ queryKey: keys.event(eventId) }),
       );
@@ -213,6 +239,7 @@ export interface EventContextValue {
   teams: TeamRow[];
   missions: MissionRow[];
   submissions: SubmissionRow[];
+  broadcasts: BroadcastRow[];
   /** Live (non-rejected) submission by this player's team, per mission. */
   mySubmissionByMission: Map<string, SubmissionRow>;
   /** Is the event open for submissions right now? */

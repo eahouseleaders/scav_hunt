@@ -5,6 +5,7 @@ import { useHost } from "@/components/host-context";
 import { errorMessage, randomJoinCode } from "@/lib/format";
 import type { EventStatus } from "@/lib/types";
 import { Button, Card, ErrorBox, Input, Label, Toast } from "@/components/ui";
+import { BroadcastCard } from "./broadcast-card";
 
 function toLocalInput(iso: string | null) {
   if (!iso) return "";
@@ -89,6 +90,8 @@ export default function HostSettings() {
         </div>
         <p className="mt-3 text-xs text-zinc-500">Put the link or code on a slide. Team passwords go to the team captains, not on the slide.</p>
       </Card>
+
+      <BroadcastCard onSent={() => setToast((p) => (p === "Sent" ? "Sent " : "Sent"))} />
 
       <Card className="md:col-span-2">
         <h2 className="mb-3 font-bold">Details</h2>

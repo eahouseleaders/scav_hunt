@@ -35,8 +35,9 @@ Very feasible. A Goosechase-style hunt for 100 players at a time is a standard w
 Code lives in `C:\dev\ea-scav-hunt` (this file is in its `docs/` folder). Written and passing typecheck, lint and `next build`, but **not yet run against a real Supabase or Clerk project**, so expect a round of fixes when the keys arrive:
 
 - Phases 0–4 are written in full, including 20 s video with on-phone transcoding, the review queue and the projector view.
-- Phase 5: tab bar, PWA manifest, countdown and ended banner, points toasts are done. **Still to do:** the Clerk + guest RLS spike, the load test and the dress rehearsal (all need live keys).
-- Not built: IndexedDB queue for offline retries (uploads retry in-session only), the points-over-time graph, confetti, GPS missions and the rest of Phase 6.
+- Phase 5: tab bar, PWA manifest, countdown and ended banner, points toasts, confetti and the points-over-time graph are done. **Still to do:** the Clerk + guest RLS spike, the load test (script written) and the dress rehearsal (all need live keys).
+- Also done (7 Dec): IndexedDB upload queue (a submission survives a closed tab or lost signal and uploads when back online), host broadcasts (second migration `20261207000000_broadcasts.sql`), and the colour-blind-safe team palette.
+- Not built: GPS missions, unlockable missions, likes, download-all-media, templates.
 - Setup steps are in the repo's `README.md`.
 
 ## Goosechase features to copy
@@ -197,7 +198,7 @@ Six phases (0–5) take you to an event-ready MVP in about 3 weeks part-time; Ph
 - [x] Compress on the phone before upload (see Media limits and compression): 1600 px JPEG \~0.75 (\~300 KB) plus a 400 px thumbnail; strip EXIF (removes GPS location from photos); reject anything still over 3 MB
 - [x] Set the `submissions` bucket's file size limit (10 MB) and allowed MIME types
 - [x] Upload straight from the browser to Supabase Storage (never through a Vercel function, which has a small request-size limit); show a progress bar and retry on failure
-- [ ] Keep unsent uploads in IndexedDB so a submission survives a closed tab or lost signal, and retry when the phone is back online
+- [x] Keep unsent uploads in IndexedDB so a submission survives a closed tab or lost signal, and retry when the phone is back online
 - [x] Host-only upload-testing page that reports compression time and output size on the phone that opens it
 - [x] Video missions (20 s cap): duration check, Mediabunny transcode to 720p with a progress bar, poster frame, resumable (TUS) upload, in-app `MediaRecorder` fallback (see Media limits and compression)
 - [x] Insert the `submissions` row after the upload succeeds; missions without approval score instantly
@@ -212,7 +213,7 @@ Six phases (0–5) take you to an event-ready MVP in about 3 weeks part-time; Ph
 - [x] Full-screen viewer on tap (loads the full image, or plays the video)
 - [x] Realtime on mission status so a mission flips to Completed for teammates
 - [x] Leaderboard: ranked teams, your team highlighted, totals animate when they change
-- [ ] Optional: scavhunt-style line graph of points over time
+- [x] Optional: scavhunt-style line graph of points over time
 
 ### Phase 4 — Host dashboard (2–3 days)
 
@@ -229,14 +230,14 @@ Because the first event is ASAP, the load test, dress rehearsal, ended screen an
 
 - [x] Bottom tab bar: Missions, Feed, Leaderboard, Activity, Me
 - [x] Make it a PWA (manifest + icons) so players can "Add to Home Screen"
-- [ ] Small delights: confetti on submit, points toast, countdown timer to the end, friendly empty states
+- [x] Small delights: confetti on submit, points toast, countdown timer to the end, friendly empty states
 - [x] Event-ended screen with final standings
-- [ ] Load test: script 100 fake players (3 teams) racing for the same missions with photos and 4 MB videos over 30 minutes against a staging project; check the unique-index handling and watch Supabase usage
+- [ ] Load test (script written: `scripts/load-test.mjs`; needs a staging project to run): script 100 fake players (3 teams) racing for the same missions with photos and 4 MB videos over 30 minutes against a staging project; check the unique-index handling and watch Supabase usage
 - [ ] Run a dress rehearsal with 5–10 friends on mobile data
 
 ### Phase 6 — v2 features
 
-- [ ] Host broadcasts and in-app notifications (bonus awarded, new mission unlocked)
+- [x] Host broadcasts and in-app notifications (bonus awarded, new mission unlocked)
 - [ ] Unlockable and scheduled missions (`unlock_after_mission_id`, `unlock_at_points`, `release_at`)
 - [ ] GPS check-in missions (browser geolocation, distance check on the server)
 - [ ] Solo mode (each player is a team of one)

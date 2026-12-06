@@ -2,11 +2,12 @@
 
 import { useEventContext, useLeaderboard } from "@/components/event-context";
 import { Loading, TeamDot, cx } from "@/components/ui";
+import { PointsChart } from "@/components/points-chart";
 
 const medals = ["🥇", "🥈", "🥉"];
 
 export default function LeaderboardPage() {
-  const { event, team, missions } = useEventContext();
+  const { event, team, missions, teams, submissions } = useEventContext();
   const lb = useLeaderboard(event.id);
   if (!lb.data) return <Loading />;
 
@@ -44,6 +45,9 @@ export default function LeaderboardPage() {
         ))}
       </ol>
       <p className="mt-4 text-center text-xs text-zinc-400">Ties go to the team that got there first.</p>
+      <div className="mt-4">
+        <PointsChart eventId={event.id} teams={teams} submissions={submissions} startAt={event.starts_at} />
+      </div>
     </main>
   );
 }

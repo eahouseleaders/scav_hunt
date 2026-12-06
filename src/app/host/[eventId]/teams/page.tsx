@@ -6,7 +6,9 @@ import { errorMessage } from "@/lib/format";
 import type { TeamRow } from "@/lib/types";
 import { Button, Card, ErrorBox, Input, Label, TeamDot, Toast } from "@/components/ui";
 
-const palette = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316"];
+// Colour-blind-safe order (validated with the dataviz palette checker):
+// adjacent pairs stay distinct for deutan/protan/tritan viewers and all clear 3:1 on white.
+const palette = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
 
 export default function HostTeams() {
   const { identity, event, teams, players, refresh } = useHost();

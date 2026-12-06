@@ -8,6 +8,7 @@ import { PhotoSubmit } from "@/components/submit/photo-submit";
 import { VideoSubmit } from "@/components/submit/video-submit";
 import { TextSubmit } from "@/components/submit/text-submit";
 import { Badge, Sheet, Toast } from "@/components/ui";
+import { Confetti } from "@/components/confetti";
 import type { MissionRow } from "@/lib/types";
 
 /** Mission detail + the right submit control for its type. */
@@ -23,12 +24,14 @@ export function MissionSheet({
   const { mySubmissionByMission, team } = useEventContext();
   const viewer = useViewer();
   const [toast, setToast] = useState<string | null>(null);
+  const [burst, setBurst] = useState<number | null>(null);
 
   if (!mission) return null;
   const mine = mySubmissionByMission.get(mission.id);
 
   const done = () => {
     setToast(mission.needs_approval ? "Sent for review ✅" : `+${mission.points} pts 🎉`);
+    if (!mission.needs_approval) setBurst(Date.now());
     setTimeout(onClose, 600);
   };
 
@@ -62,6 +65,7 @@ export function MissionSheet({
       </Sheet>
       <MediaViewer submission={viewer.current} onClose={viewer.close} />
       <Toast message={toast} tone="green" />
+      <Confetti fire={burst} />
     </>
   );
 }

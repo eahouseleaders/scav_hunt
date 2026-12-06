@@ -103,6 +103,14 @@ export interface LeaderboardRow {
   last_submission_at: string | null;
 }
 
+export interface BroadcastRow {
+  id: string;
+  event_id: string;
+  message: string;
+  created_by: string;
+  created_at: string;
+}
+
 /** Shape returned by find_event_by_code(). */
 export interface PublicEvent {
   id: string;

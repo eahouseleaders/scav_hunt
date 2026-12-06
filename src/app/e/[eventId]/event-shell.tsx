@@ -8,6 +8,7 @@ import { countdown } from "@/lib/format";
 import {
   EventProvider,
   eventIsOpen,
+  useBroadcasts,
   useEvent,
   useEventRealtime,
   useMissions,
@@ -17,6 +18,8 @@ import {
   type EventContextValue,
 } from "@/components/event-context";
 import { TabBar } from "@/components/tab-bar";
+import { UploadQueueBanner, useUploadQueue } from "@/components/upload-queue";
+import { BroadcastBanner } from "@/components/broadcasts";
 import { Loading, LinkButton } from "@/components/ui";
 import type { SubmissionRow } from "@/lib/types";
 
@@ -29,7 +32,9 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
   const teams = useTeams(eventId);
   const missions = useMissions(eventId);
   const submissions = useSubmissions(eventId);
+  const broadcasts = useBroadcasts(eventId);
   useEventRealtime(eventId, identity);
+  const uploads = useUploadQueue(eventId, identity);
 
   // Re-render each second for the countdown / open-state checks.
   const [now, setNow] = useState(() => Date.now());
@@ -64,10 +69,11 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
       teams: teams.data,
       missions: missions.data,
       submissions: submissions.data,
+      broadcasts: broadcasts.data ?? [],
       mySubmissionByMission: mine,
       isOpen: eventIsOpen(event.data, now),
     };
-  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, now]);
+  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, broadcasts.data, now]);
 
   if (event.isSuccess && event.data === null) {
     return (
@@ -100,6 +106,8 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
             <span className="ml-auto truncate text-sm text-zinc-500">{value.team.name}</span>
           </div>
           {banner && <div className={`${banner.tone} px-4 py-1.5 text-center text-sm font-semibold text-white`}>{banner.text}</div>}
+          <UploadQueueBanner pending={uploads.pending} active={uploads.active} />
+          <BroadcastBanner broadcasts={value.broadcasts} />
         </header>
         {children}
       </div>

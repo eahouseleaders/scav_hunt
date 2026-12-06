@@ -8,9 +8,9 @@ values ('00000000-0000-0000-0000-000000000001', 'Test Hunt', 'TEST2026', 'live',
 
 -- Team passwords: red-test, blue-test, green-test
 insert into public.teams (event_id, name, colour, password_hash) values
-  ('00000000-0000-0000-0000-000000000001', 'Red',   '#ef4444', extensions.crypt('red-test',   extensions.gen_salt('bf'))),
-  ('00000000-0000-0000-0000-000000000001', 'Blue',  '#3b82f6', extensions.crypt('blue-test',  extensions.gen_salt('bf'))),
-  ('00000000-0000-0000-0000-000000000001', 'Green', '#22c55e', extensions.crypt('green-test', extensions.gen_salt('bf')));
+  ('00000000-0000-0000-0000-000000000001', 'Red',   '#ec4647', extensions.crypt('red-test',   extensions.gen_salt('bf'))),
+  ('00000000-0000-0000-0000-000000000001', 'Blue',  '#257de0', extensions.crypt('blue-test',  extensions.gen_salt('bf'))),
+  ('00000000-0000-0000-0000-000000000001', 'Green', '#008a17', extensions.crypt('green-test', extensions.gen_salt('bf')));
 
 insert into public.missions (event_id, title, description, type, points, capture_only, needs_approval, sort_order) values
   ('00000000-0000-0000-0000-000000000001', 'Team selfie',            'Get at least 5 teammates in one photo.',               'photo', 100, false, false, 1),

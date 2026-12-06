@@ -9,7 +9,7 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 1. **Supabase**: create a project (Sydney region).
    - Authentication → Sign In / Providers → turn on **Anonymous sign-ins** (guests).
    - Authentication → Third-party auth → add **Clerk** with your Clerk domain (step 2).
-   - Run `supabase/migrations/20261206000000_init.sql` in the SQL Editor, then `supabase/seed.sql` for a test event (code `TEST2026`, team passwords `red-test`, `blue-test`, `green-test`).
+   - Run every file in `supabase/migrations/` in order in the SQL Editor, then `supabase/seed.sql` for a test event (code `TEST2026`, team passwords `red-test`, `blue-test`, `green-test`).
      Or: `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`, then `npx supabase db query -f supabase/seed.sql`.
 2. **Clerk**: create an app with Email code and Google enabled. Integrations → Supabase → activate, and copy the Clerk domain into Supabase.
 3. Copy `.env.example` to `.env.local` and fill in the keys. Never commit `.env.local`.
@@ -29,6 +29,8 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 | `/e/[eventId]/…` | Player app: Missions, Feed, Ranks, Me (bottom tab bar) |
 | `/host` | Host's events; create one |
 | `/host/[eventId]/…` | Settings, Missions, Teams, Review, Players, Projector, Upload test |
+| `src/lib/media/queue.ts` | IndexedDB queue: a submission survives a closed tab / lost signal and uploads when back online |
+| `scripts/load-test.mjs` | 100 fake players hammering a **staging** project (service role; see the file header) |
 | `src/lib/media/` | Photo compression (1600 px JPEG), video transcoding (20 s, 720p H.264, Mediabunny/WebCodecs), uploads (TUS for video) |
 | `src/components/event-context.tsx` | Queries + Realtime subscription + 15 s polling fallback |
 | `supabase/migrations/` | Tables, RLS, functions (`join_team`, `submit_text_answer`, `create_team`, `set_team_password`), storage bucket + policies |

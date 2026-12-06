@@ -47,7 +47,7 @@ create table public.teams (
   id             uuid primary key default gen_random_uuid(),
   event_id       uuid not null references public.events on delete cascade,
   name           text not null,
-  colour         text not null default '#6366f1',
+  colour         text not null default '#257de0',
   password_hash  text not null,
   created_at     timestamptz not null default now(),
   unique (event_id, name)
@@ -525,7 +525,7 @@ begin
     raise exception 'Team password must be at least 4 characters';
   end if;
   insert into public.teams (event_id, name, colour, password_hash)
-  values (p_event_id, trim(p_name), coalesce(p_colour, '#6366f1'),
+  values (p_event_id, trim(p_name), coalesce(p_colour, '#257de0'),
           extensions.crypt(p_password, extensions.gen_salt('bf')))
   returning id into v_id;
   return v_id;

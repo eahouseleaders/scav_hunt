@@ -8,11 +8,12 @@ import { MediaViewer, useViewer } from "@/components/media";
 import { SubmissionCard } from "@/components/submission-card";
 import { Button, Card, Empty, TeamDot } from "@/components/ui";
 import { useSignedUrls } from "@/lib/supabase/storage";
+import { BroadcastList } from "@/components/broadcasts";
 import { getGuestSupabase } from "@/lib/supabase/client";
 import { setLastEventId } from "@/lib/session";
 
 export default function MePage() {
-  const { identity, player, team, teams, submissions, missions } = useEventContext();
+  const { identity, player, team, teams, submissions, missions, broadcasts } = useEventContext();
   const router = useRouter();
   const viewer = useViewer();
 
@@ -48,6 +49,11 @@ export default function MePage() {
           <Button variant="ghost" className="px-3 py-2 text-sm" onClick={leaveGuest}>Leave</Button>
         )}
       </Card>
+
+      <section>
+        <h2 className="mb-2 font-bold">📣 Host messages</h2>
+        <BroadcastList broadcasts={broadcasts} />
+      </section>
 
       <section>
         <h2 className="mb-2 font-bold">
