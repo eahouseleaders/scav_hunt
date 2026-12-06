@@ -1,0 +1,131 @@
+"use client";
+
+import { useState } from "react";
+import { useHost } from "@/components/host-context";
+import { errorMessage } from "@/lib/format";
+import type { TeamRow } from "@/lib/types";
+import { Button, Card, ErrorBox, Input, Label, TeamDot, Toast } from "@/components/ui";
+
+const palette = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#14b8a6", "#f97316"];
+
+export default function HostTeams() {
+  const { identity, event, teams, players, refresh } = useHost();
+  const [name, setName] = useState("");
+  const [colour, setColour] = useState(palette[teams.length % palette.length]);
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const { error } = await identity.supabase.rpc("create_team", {
+        p_event_id: event.id,
+        p_name: name.trim(),
+        p_colour: colour,
+        p_password: password,
+      });
+      if (error) throw error;
+      setName("");
+      setPassword("");
+      setColour(palette[(teams.length + 1) % palette.length]);
+      refresh();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="grid gap-4 p-4 md:grid-cols-[1fr_320px]">
+      <section className="space-y-2">
+        {teams.length === 0 && <p className="text-zinc-500">No teams yet. Players can&apos;t join until there is at least one.</p>}
+        {teams.map((t) => (
+          <TeamCard key={t.id} team={t} members={players.filter((p) => p.team_id === t.id).length} onToast={setToast} />
+        ))}
+      </section>
+      <aside>
+        <Card>
+          <h2 className="mb-3 font-bold">New team</h2>
+          <form onSubmit={create} className="space-y-3">
+            <div>
+              <Label>Name</Label>
+              <Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={40} />
+            </div>
+            <div>
+              <Label>Colour</Label>
+              <div className="flex flex-wrap gap-2">
+                {palette.map((c) => (
+                  <button
+                    type="button"
+                    key={c}
+                    onClick={() => setColour(c)}
+                    className={`h-8 w-8 rounded-full ring-2 ring-offset-2 ${colour === c ? "ring-zinc-900" : "ring-transparent"}`}
+                    style={{ background: c }}
+                    aria-label={c}
+                  />
+                ))}
+              </div>
+            </div>
+            <div>
+              <Label>Team password (give to the captain)</Label>
+              <Input value={password} onChange={(e) => setPassword(e.target.value)} required minLength={4} autoComplete="off" />
+            </div>
+            {error && <ErrorBox>{error}</ErrorBox>}
+            <Button type="submit" className="w-full" loading={busy}>Add team</Button>
+          </form>
+          <p className="mt-3 text-xs text-zinc-500">Any number of teams; no limit on team size. Everyone needs the team password to join.</p>
+        </Card>
+      </aside>
+      <Toast message={toast} tone="green" />
+    </main>
+  );
+}
+
+function TeamCard({ team, members, onToast }: { team: TeamRow; members: number; onToast: (m: string) => void }) {
+  const { identity, refresh } = useHost();
+  const [name, setName] = useState(team.name);
+  const [pw, setPw] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  async function rename() {
+    if (name.trim() === team.name) return;
+    const { error } = await identity.supabase.from("teams").update({ name: name.trim() }).eq("id", team.id);
+    if (error) return setError(errorMessage(error));
+    refresh();
+    onToast("Renamed ");
+  }
+  async function setPassword(e: React.FormEvent) {
+    e.preventDefault();
+    const { error } = await identity.supabase.rpc("set_team_password", { p_team_id: team.id, p_password: pw });
+    if (error) return setError(errorMessage(error));
+    setPw("");
+    onToast("Password updated ");
+  }
+  async function remove() {
+    if (!confirm(`Delete team "${team.name}"? Its ${members} players and submissions are removed.`)) return;
+    const { error } = await identity.supabase.from("teams").delete().eq("id", team.id);
+    if (error) return setError(errorMessage(error));
+    refresh();
+  }
+
+  return (
+    <Card>
+      <div className="flex items-center gap-3">
+        <TeamDot colour={team.colour} className="h-5 w-5" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} className="max-w-xs font-semibold" />
+        <span className="text-sm text-zinc-500">{members} players</span>
+        <Button variant="ghost" className="ml-auto px-3 py-2 text-sm text-red-600" onClick={remove}>Delete</Button>
+      </div>
+      <form onSubmit={setPassword} className="mt-3 flex gap-2">
+        <Input value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New team password" minLength={4} autoComplete="off" className="max-w-xs" />
+        <Button type="submit" variant="secondary" disabled={pw.length < 4}>Set password</Button>
+      </form>
+      {error && <div className="mt-2"><ErrorBox>{error}</ErrorBox></div>}
+    </Card>
+  );
+}

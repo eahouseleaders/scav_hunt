@@ -1,0 +1,98 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { useIdentity } from "@/lib/supabase/client";
+import {
+  useEvent,
+  useEventRealtime,
+  useMissions,
+  usePlayers,
+  useSubmissions,
+  useTeams,
+  keys,
+} from "@/components/event-context";
+import { HostProvider, useIsHost } from "@/components/host-context";
+import { Badge, Loading, cx } from "@/components/ui";
+
+const nav = [
+  { slug: "", label: "Settings" },
+  { slug: "missions", label: "Missions" },
+  { slug: "teams", label: "Teams" },
+  { slug: "review", label: "Review" },
+  { slug: "players", label: "Players" },
+  { slug: "screen", label: "Projector" },
+  { slug: "upload-test", label: "Upload test" },
+];
+
+export function HostShell({ eventId, children }: { eventId: string; children: React.ReactNode }) {
+  const path = usePathname();
+  const identity = useIdentity();
+  const qc = useQueryClient();
+
+  const role = useIsHost(eventId, identity);
+  const event = useEvent(eventId);
+  const teams = useTeams(eventId);
+  const missions = useMissions(eventId);
+  const submissions = useSubmissions(eventId);
+  const players = usePlayers(eventId);
+  useEventRealtime(eventId, identity);
+
+  if (identity.kind === "loading" || role.isPending) return <Loading />;
+  if (identity.kind !== "clerk" || !role.data) {
+    return <p className="p-6 text-center text-zinc-600">You aren&apos;t a host of this event.</p>;
+  }
+  if (!event.data || !teams.data || !missions.data || !submissions.data || !players.data) return <Loading />;
+
+  const pending = submissions.data.filter((s) => s.status === "pending").length;
+  const refresh = () => {
+    for (const k of [keys.event, keys.teams, keys.missions, keys.submissions, keys.leaderboard, keys.players]) {
+      qc.invalidateQueries({ queryKey: k(eventId) });
+    }
+  };
+
+  return (
+    <HostProvider
+      value={{
+        identity,
+        event: event.data,
+        teams: teams.data,
+        missions: missions.data,
+        submissions: submissions.data,
+        players: players.data,
+        refresh,
+      }}
+    >
+      <div className="flex items-center gap-3 px-4 pt-4">
+        <h1 className="truncate text-xl font-black">{event.data.name}</h1>
+        <Badge tone={event.data.status === "live" ? "green" : event.data.status === "ended" ? "zinc" : "amber"}>
+          {event.data.status}
+        </Badge>
+        <span className="font-mono text-sm text-zinc-500">{event.data.join_code}</span>
+      </div>
+      <nav className="flex gap-1 overflow-x-auto px-4 pt-3">
+        {nav.map((n) => {
+          const href = `/host/${eventId}${n.slug ? `/${n.slug}` : ""}`;
+          const active = n.slug ? path.startsWith(href) : path === href;
+          return (
+            <Link
+              key={n.slug}
+              href={href}
+              className={cx(
+                "shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold",
+                active ? "bg-indigo-600 text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200",
+              )}
+            >
+              {n.label}
+              {n.slug === "review" && pending > 0 && (
+                <span className="ml-1.5 rounded-full bg-amber-400 px-1.5 text-xs text-black">{pending}</span>
+              )}
+            </Link>
+          );
+        })}
+      </nav>
+      {children}
+    </HostProvider>
+  );
+}

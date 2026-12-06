@@ -30,6 +30,15 @@ Very feasible. A Goosechase-style hunt for 100 players at a time is a standard w
 
 **Why it isn't 10/10:** you own every bug on event day, and the Supabase free plan's bandwidth is too small for a busy photo feed (see Cost and limits). Both are manageable with load testing and a one-month Pro upgrade.
 
+## Build status (6 Dec 2026)
+
+Code lives in `C:\dev\ea-scav-hunt` (this file is in its `docs/` folder). Written and passing typecheck, lint and `next build`, but **not yet run against a real Supabase or Clerk project**, so expect a round of fixes when the keys arrive:
+
+- Phases 0–4 are written in full, including 20 s video with on-phone transcoding, the review queue and the projector view.
+- Phase 5: tab bar, PWA manifest, countdown and ended banner, points toasts are done. **Still to do:** the Clerk + guest RLS spike, the load test and the dress rehearsal (all need live keys).
+- Not built: IndexedDB queue for offline retries (uploads retry in-session only), the points-over-time graph, confetti, GPS missions and the rest of Phase 6.
+- Setup steps are in the repo's `README.md`.
+
 ## Goosechase features to copy
 
 Goosechase's player app has five tabs (Mission List, Activity Feed, Leaderboard, Notifications, My Submissions), and that layout is the core of its feel. The features below come from its site, app listing and player guides, grouped by when to build them.
@@ -165,63 +174,63 @@ Six phases (0–5) take you to an event-ready MVP in about 3 weeks part-time; Ph
 
 ### Phase 0 — Setup (half a day)
 
-- [ ] Create the Next.js app (App Router, TypeScript, Tailwind) and deploy an empty page to Vercel
+- [x] Create the Next.js app (App Router, TypeScript, Tailwind) and deploy an empty page to Vercel
 - [ ] Create the Clerk app; enable email code and Google sign-in; activate Clerk's Supabase integration
 - [ ] Create the Supabase project; add Clerk under Authentication → Third-party auth; turn on Anonymous sign-ins (for guests)
 - [ ] Spike (1–2 hours): confirm a Clerk token and a Supabase anonymous session both pass the same RLS policy. Fallback if they can't coexist: create guest accounts in Clerk from a server action (username only, random password) so everyone uses Clerk tokens
 - [ ] Set env vars on Vercel (Clerk keys, Supabase URL and anon key; service-role key server-side only)
-- [ ] Write a `createClerkSupabaseClient()` helper that passes the Clerk session token to Supabase on every request, and to Realtime
+- [x] Write a `createClerkSupabaseClient()` helper that passes the Clerk session token to Supabase on every request, and to Realtime
 - [ ] Clone scavhunt locally as a reference (read it for patterns; see the licence note in Architecture)
 
 ### Phase 1 — Schema and joining (2–3 days)
 
-- [ ] Write the tables, `leaderboard` view, helper functions and RLS policies as Supabase migrations
-- [ ] Seed script: one event, 3 teams (with passwords), 10 missions (photo, video and text)
-- [ ] Join flow: `/join` → enter event code → **Sign in** (Clerk) or **Join as guest** → display name → pick a team and enter its password
-- [ ] `join_team()` function with bcrypt password check; rate-limit wrong guesses (for example 5 per minute per session)
+- [x] Write the tables, `leaderboard` view, helper functions and RLS policies as Supabase migrations
+- [x] Seed script: one event, 3 teams (with passwords), 10 missions (photo, video and text)
+- [x] Join flow: `/join` → enter event code → **Sign in** (Clerk) or **Join as guest** → display name → pick a team and enter its password
+- [x] `join_team()` function with bcrypt password check; rate-limit wrong guesses (for example 5 per minute per session)
 - [ ] Test RLS with a Clerk account and a guest: player A must not see event B, and nobody can read `password_hash`
 
 ### Phase 2 — Mission list and submissions (6–8 days, including video)
 
-- [ ] Mission list with Remaining / Completed tabs, points badges, and a mission detail sheet with a big "Snap evidence" button
-- [ ] Photo capture with `<input type="file" accept="image/*" capture="environment">`; for capture-only missions, hide the gallery option
-- [ ] Compress on the phone before upload (see Media limits and compression): 1600 px JPEG \~0.75 (\~300 KB) plus a 400 px thumbnail; strip EXIF (removes GPS location from photos); reject anything still over 3 MB
-- [ ] Set the `submissions` bucket's file size limit (10 MB) and allowed MIME types
-- [ ] Upload straight from the browser to Supabase Storage (never through a Vercel function, which has a small request-size limit); show a progress bar and retry on failure
+- [x] Mission list with Remaining / Completed tabs, points badges, and a mission detail sheet with a big "Snap evidence" button
+- [x] Photo capture with `<input type="file" accept="image/*" capture="environment">`; for capture-only missions, hide the gallery option
+- [x] Compress on the phone before upload (see Media limits and compression): 1600 px JPEG \~0.75 (\~300 KB) plus a 400 px thumbnail; strip EXIF (removes GPS location from photos); reject anything still over 3 MB
+- [x] Set the `submissions` bucket's file size limit (10 MB) and allowed MIME types
+- [x] Upload straight from the browser to Supabase Storage (never through a Vercel function, which has a small request-size limit); show a progress bar and retry on failure
 - [ ] Keep unsent uploads in IndexedDB so a submission survives a closed tab or lost signal, and retry when the phone is back online
-- [ ] Host-only upload-testing page that reports compression time and output size on the phone that opens it
-- [ ] Video missions (20 s cap): duration check, Mediabunny transcode to 720p with a progress bar, poster frame, resumable (TUS) upload, in-app `MediaRecorder` fallback (see Media limits and compression)
-- [ ] Insert the `submissions` row after the upload succeeds; missions without approval score instantly
-- [ ] Handle the "teammate got there first" case: check before upload, catch the unique-index error, delete the orphan file, show a friendly message
-- [ ] Text missions through `submit_text_answer()` with instant "Correct!" / "Try again" feedback
-- [ ] My Submissions screen
+- [x] Host-only upload-testing page that reports compression time and output size on the phone that opens it
+- [x] Video missions (20 s cap): duration check, Mediabunny transcode to 720p with a progress bar, poster frame, resumable (TUS) upload, in-app `MediaRecorder` fallback (see Media limits and compression)
+- [x] Insert the `submissions` row after the upload succeeds; missions without approval score instantly
+- [x] Handle the "teammate got there first" case: check before upload, catch the unique-index error, delete the orphan file, show a friendly message
+- [x] Text missions through `submit_text_answer()` with instant "Correct!" / "Try again" feedback
+- [x] My Submissions screen
 
 ### Phase 3 — Feed and leaderboard (2–3 days)
 
-- [ ] Activity feed: newest first, thumbnail cards with team name, mission name, time ago, points; infinite scroll in pages of 20
-- [ ] Supabase Realtime subscription on `submissions` for the event; new posts slide in at the top; fall back to polling every 15 s if the socket drops
-- [ ] Full-screen viewer on tap (loads the full image, or plays the video)
-- [ ] Realtime on mission status so a mission flips to Completed for teammates
-- [ ] Leaderboard: ranked teams, your team highlighted, totals animate when they change
+- [x] Activity feed: newest first, thumbnail cards with team name, mission name, time ago, points; infinite scroll in pages of 20
+- [x] Supabase Realtime subscription on `submissions` for the event; new posts slide in at the top; fall back to polling every 15 s if the socket drops
+- [x] Full-screen viewer on tap (loads the full image, or plays the video)
+- [x] Realtime on mission status so a mission flips to Completed for teammates
+- [x] Leaderboard: ranked teams, your team highlighted, totals animate when they change
 - [ ] Optional: scavhunt-style line graph of points over time
 
 ### Phase 4 — Host dashboard (2–3 days)
 
-- [ ] Event builder: create/edit/reorder missions, set points, type, capture-only, needs-approval, answers
-- [ ] Event settings: start/end times, join code, open/close button
-- [ ] Teams: add/remove teams (any number), set or reset each team's password, colour and name
-- [ ] Review queue: pending submissions with Approve / Reject / Comment and +/− points; Hide from feed
-- [ ] Manage players (rename, move between teams, remove)
-- [ ] Projector view: big-screen feed + leaderboard for the room
+- [x] Event builder: create/edit/reorder missions, set points, type, capture-only, needs-approval, answers
+- [x] Event settings: start/end times, join code, open/close button
+- [x] Teams: add/remove teams (any number), set or reset each team's password, colour and name
+- [x] Review queue: pending submissions with Approve / Reject / Comment and +/− points; Hide from feed
+- [x] Manage players (rename, move between teams, remove)
+- [x] Projector view: big-screen feed + leaderboard for the room
 
 ### Phase 5 — Goosechase feel and event readiness (2–4 days)
 
 Because the first event is ASAP, the load test, dress rehearsal, ended screen and tab bar come first; the small delights are optional.
 
-- [ ] Bottom tab bar: Missions, Feed, Leaderboard, Activity, Me
-- [ ] Make it a PWA (manifest + icons) so players can "Add to Home Screen"
+- [x] Bottom tab bar: Missions, Feed, Leaderboard, Activity, Me
+- [x] Make it a PWA (manifest + icons) so players can "Add to Home Screen"
 - [ ] Small delights: confetti on submit, points toast, countdown timer to the end, friendly empty states
-- [ ] Event-ended screen with final standings
+- [x] Event-ended screen with final standings
 - [ ] Load test: script 100 fake players (3 teams) racing for the same missions with photos and 4 MB videos over 30 minutes against a staging project; check the unique-index handling and watch Supabase usage
 - [ ] Run a dress rehearsal with 5–10 friends on mobile data
 

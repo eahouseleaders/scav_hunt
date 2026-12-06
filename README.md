@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Scav Hunt
 
-## Getting Started
+A Goosechase-style scavenger hunt: missions, photo/video/text submissions, a live feed and a leaderboard. Next.js on Vercel, Clerk for sign-in, Supabase for the database, storage and realtime.
 
-First, run the development server:
+The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goosechase-style).md](<docs/Scav Hunt Build Plan (Goosechase-style).md>).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Setup
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. **Supabase**: create a project (Sydney region).
+   - Authentication → Sign In / Providers → turn on **Anonymous sign-ins** (guests).
+   - Authentication → Third-party auth → add **Clerk** with your Clerk domain (step 2).
+   - Run `supabase/migrations/20261206000000_init.sql` in the SQL Editor, then `supabase/seed.sql` for a test event (code `TEST2026`, team passwords `red-test`, `blue-test`, `green-test`).
+     Or: `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`, then `npx supabase db query -f supabase/seed.sql`.
+2. **Clerk**: create an app with Email code and Google enabled. Integrations → Supabase → activate, and copy the Clerk domain into Supabase.
+3. Copy `.env.example` to `.env.local` and fill in the keys. Never commit `.env.local`.
+4. `npm install` then `npm run dev`. Open `http://localhost:3000`.
+5. To host: sign in with Clerk, then make yourself the owner of the seed event (replace the user ID, from Clerk → Users):
+   ```sql
+   insert into public.event_hosts (event_id, user_id, role)
+   values ('00000000-0000-0000-0000-000000000001', 'user_XXXXXXXX', 'owner');
+   ```
+   Or just create a new event from `/host`; the creator is its owner automatically.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it fits together
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Path | What |
+| --- | --- |
+| `/join` | Code → sign in (Clerk) or guest (Supabase anonymous) → name → team + team password |
+| `/e/[eventId]/…` | Player app: Missions, Feed, Ranks, Me (bottom tab bar) |
+| `/host` | Host's events; create one |
+| `/host/[eventId]/…` | Settings, Missions, Teams, Review, Players, Projector, Upload test |
+| `src/lib/media/` | Photo compression (1600 px JPEG), video transcoding (20 s, 720p H.264, Mediabunny/WebCodecs), uploads (TUS for video) |
+| `src/components/event-context.tsx` | Queries + Realtime subscription + 15 s polling fallback |
+| `supabase/migrations/` | Tables, RLS, functions (`join_team`, `submit_text_answer`, `create_team`, `set_team_password`), storage bucket + policies |
 
-## Learn More
+Security lives in Postgres: browsers talk to Supabase directly with their Clerk or anonymous token, and Row Level Security decides what they can see and do. Team passwords are bcrypt hashes that never leave the database. Text-mission answers are checked in a `security definer` function, so they never reach a phone.
 
-To learn more about Next.js, take a look at the following resources:
+## Media limits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| | Photo | Video |
+| --- | --- | --- |
+| Max length | — | 20 s (recorder stops itself; longer clips are rejected) |
+| Output | 1600 px JPEG, ~300 KB | 720p H.264 ~1.5 Mbps + mono AAC, ~4 MB |
+| Hard limit | 3 MB | 10 MB (also enforced by the bucket) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Tune in `src/lib/media/photo.ts` and `video.ts`; check results on a real phone at `/host/[eventId]/upload-test`.
 
-## Deploy on Vercel
+## Event day
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See the checklist at the end of the plan. Short version: upgrade Supabase to Pro for the month, open the event, test-join on mobile data, keep the Review tab open on a laptop and the Projector tab on the big screen.
