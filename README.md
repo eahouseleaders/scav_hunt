@@ -7,9 +7,9 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 ## Setup
 
 1. **Supabase**: create a project (Sydney region).
-   - Authentication → Sign In / Providers → turn on **Anonymous sign-ins** (guests).
+   - Authentication → Sign In / Providers → turn on **Anonymous sign-ins** (guests). **Without this no guest can join**: the join page fails with a 422. Check with `node --env-file=.env.local scripts/online-tests.mjs` (first test).
    - Authentication → Third-party auth → add **Clerk** with your Clerk domain (step 2).
-   - Run every file in `supabase/migrations/` in order in the SQL Editor, then `supabase/seed.sql` for a test event (code `TEST2026`, team passwords `red-test`, `blue-test`, `green-test`).
+   - Run every file in `supabase/migrations/` in filename order in the SQL Editor (init, broadcasts, social_and_unlocks, covers), then `supabase/seed.sql` for a test event (code `TEST2026`, team passwords `red-test`, `blue-test`, `green-test`).
      Or: `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`, then `npx supabase db query -f supabase/seed.sql`.
 2. **Clerk**: create an app with Email code and Google enabled. Integrations → Supabase → activate, and copy the Clerk domain into Supabase.
 3. Copy `.env.example` to `.env.local` and fill in the keys. Never commit `.env.local`.
