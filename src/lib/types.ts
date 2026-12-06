@@ -1,7 +1,7 @@
 // Row types matching supabase/migrations/20261206000000_init.sql.
 
 export type EventStatus = "draft" | "live" | "ended";
-export type MissionType = "photo" | "video" | "text" | "gps";
+export type MissionType = "photo" | "video" | "text";
 export type SubmissionStatus = "pending" | "approved" | "rejected";
 export type MediaType = "photo" | "video";
 
@@ -152,5 +152,38 @@ export interface ReactionRow {
   event_id: string;
   user_id: string;
   emoji: ReactionEmoji;
+  created_at: string;
+}
+
+/** A teammate asking a host to clear a submission so the team can redo the mission. */
+export interface OverrideRequestRow {
+  id: string;
+  submission_id: string | null;
+  event_id: string;
+  team_id: string;
+  mission_id: string;
+  requested_by: string;
+  reason: string;
+  status: "pending" | "approved" | "denied";
+  created_at: string;
+  resolved_at: string | null;
+  resolved_by: string | null;
+}
+
+/** A mission saved to the shared library, ready to add to any event. */
+export interface MissionTemplateRow {
+  id: string;
+  title: string;
+  description: string;
+  type: MissionType;
+  points: number;
+  capture_only: boolean;
+  needs_approval: boolean;
+  answers: string[];
+  cover_url: string | null;
+  source_event_id: string | null;
+  source_event_name: string;
+  source_mission_id: string | null;
+  created_by: string;
   created_at: string;
 }

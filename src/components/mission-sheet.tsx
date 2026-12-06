@@ -10,6 +10,7 @@ import { TextSubmit } from "@/components/submit/text-submit";
 import { Badge, Sheet, Toast } from "@/components/ui";
 import { Confetti } from "@/components/confetti";
 import { LockIcon } from "@/components/icons";
+import { AnswerActions } from "@/components/answer-actions";
 import type { MissionRow } from "@/lib/types";
 
 /** Mission detail + the right submit control for its type. */
@@ -57,6 +58,7 @@ export function MissionSheet({
           <div className="space-y-2">
             <p className="text-sm font-semibold text-green-700">Your team completed this mission.</p>
             <SubmissionCard submission={mine} mission={mission} team={team} onOpen={viewer.open} />
+            {canSubmit && <AnswerActions submission={mine} onDeleted={onClose} />}
           </div>
         ) : lockedReason ? (
           <p className="flex items-center justify-center gap-2 rounded-md bg-zinc-100 p-3 text-center text-sm text-zinc-600">
@@ -68,10 +70,8 @@ export function MissionSheet({
           <PhotoSubmit mission={mission} onDone={done} />
         ) : mission.type === "video" ? (
           <VideoSubmit mission={mission} onDone={done} />
-        ) : mission.type === "text" ? (
-          <TextSubmit mission={mission} onDone={done} />
         ) : (
-          <p className="text-sm text-zinc-500">GPS missions are coming in v2.</p>
+          <TextSubmit mission={mission} onDone={done} />
         )}
       </Sheet>
       <MediaViewer submission={viewer.current} onClose={viewer.close} />

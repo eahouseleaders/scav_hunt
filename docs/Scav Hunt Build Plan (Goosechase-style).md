@@ -39,7 +39,7 @@ Code lives in `C:\dev\ea-scav-hunt` (this file is in its `docs/` folder). Writte
 - Also done (7 Dec): IndexedDB upload queue (a submission survives a closed tab or lost signal and uploads when back online), host broadcasts (second migration `20261207000000_broadcasts.sql`), and the colour-blind-safe team palette.
 - Also done (8 Dec): deployed to Vercel (https://scav-hunt-three.vercel.app), player-safe error messages everywhere (technical errors go to the console; players see "please contact your house leader"), likes and comments on feed posts, unlockable missions (enforced server-side), per-submission download, camera-or-gallery choice, PNG home-screen icons, laptop layouts, EA branding (done by a second session), and an online test suite (`scripts/online-tests.mjs`).
 - Also done (7 Dec, later): fixed two live bugs: players stuck on the loading screen (the teams query asked for the unreadable password column) and photos never loading for signed-in players (signed-URL requests fired through the guest client before the identity resolved; now one shared identity store). Safe-area padding for notched iPhones, wider layout on laptops, chart labels no longer overprint, video codec library loaded on demand (missions screen JS 1.7 MB → 1.1 MB). Browser tests: `scripts/ui-smoke.mjs`, `scripts/photo-e2e.mjs`, `scripts/clerk-e2e.mjs`; online suite now 44 checks.
-- Not built: GPS missions, templates, bulk media export.
+- Not built: solo mode, mission categories. Dropped on purpose: GPS missions, bulk media export, duplicating a whole event.
 - Setup steps are in the repo's `README.md`.
 
 ## Goosechase features to copy
@@ -53,7 +53,7 @@ Goosechase's player app has five tabs (Mission List, Activity Feed, Leaderboard,
 | Mission list | Missions split into Remaining and Completed, each with points and a description; tap "Do this Mission!" / "Snap Evidence" | MVP |
 | Photo/video missions | Snap or upload; the host can allow photo only, video only, or in-app capture only (no camera-roll uploads). **Our version: videos max 20 s; all media compressed on the phone before upload** | MVP (photo and video) |
 | Text missions | Typed answer, auto-checked against the correct answer(s) | MVP |
-| GPS missions | Check in within a radius of a location | v2 |
+| GPS missions | Check in within a radius of a location | Dropped |
 | Activity feed | Everyone's submissions in one live stream | MVP |
 | Live leaderboard | Team/player ranking that updates in real time | MVP |
 | My Submissions | A player's or team's own past entries | MVP |
@@ -241,10 +241,10 @@ Because the first event is ASAP, the load test, dress rehearsal, ended screen an
 
 - [x] Host broadcasts and in-app notifications (bonus awarded, new mission unlocked)
 - [x] Unlockable and scheduled missions (`unlock_after_mission_id`, `unlock_at_points`, `release_at`)
-- [ ] GPS check-in missions (browser geolocation, distance check on the server)
+- [-] GPS check-in missions (dropped)
 - [ ] Solo mode (each player is a team of one)
 - [x] Likes on feed posts; download-all-media zip for the host
-- [ ] Mission templates and duplicating past events
+- [x] Mission templates (shared library; whole-event duplication still to do)
 
 ## Cost and limits at 100 players
 

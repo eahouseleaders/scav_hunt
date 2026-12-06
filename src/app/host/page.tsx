@@ -5,14 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/supabase/client";
-import { useMyEvents } from "@/components/host-context";
+import { useAppHost, useMyEvents } from "@/components/host-context";
+import { BecomeHost, HostPasswordCard } from "@/components/host-password";
 import { errorMessage, randomJoinCode } from "@/lib/format";
 import { Badge, Button, Card, ErrorBox, Input, Label } from "@/components/ui";
 import { HostHomeSkeleton } from "@/components/skeletons";
 
 export default function HostHome() {
   const identity = useIdentity();
-  const events = useMyEvents(identity);
+  const appHost = useAppHost(identity);
+  const events = useMyEvents(identity, appHost.data === true);
   const qc = useQueryClient();
   const router = useRouter();
   const [name, setName] = useState("");
@@ -39,7 +41,21 @@ export default function HostHome() {
     }
   }
 
-  if (identity.kind === "loading" || events.isPending) return <HostHomeSkeleton />;
+  if (identity.kind === "loading" || appHost.isPending) return <HostHomeSkeleton />;
+  if (!appHost.data) {
+    return (
+      <main className="p-4 pt-10">
+        <BecomeHost
+          identity={identity}
+          onDone={() => {
+            qc.invalidateQueries({ queryKey: ["app-host"] });
+            qc.invalidateQueries({ queryKey: ["is-host"] });
+          }}
+        />
+      </main>
+    );
+  }
+  if (events.isPending) return <HostHomeSkeleton />;
 
   return (
     <main className="grid gap-6 p-4 md:grid-cols-[1fr_320px]">
@@ -62,7 +78,7 @@ export default function HostHome() {
           ))}
         </ul>
       </section>
-      <aside>
+      <aside className="space-y-4">
         <Card>
           <h2 className="mb-3 font-bold">New event</h2>
           <form onSubmit={create} className="space-y-3">
@@ -74,6 +90,7 @@ export default function HostHome() {
             <Button type="submit" className="w-full" loading={busy} disabled={!name.trim()}>Create</Button>
           </form>
         </Card>
+        <HostPasswordCard identity={identity} />
       </aside>
     </main>
   );

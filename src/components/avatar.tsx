@@ -24,7 +24,9 @@ export function Avatar({
   return (
     <span
       className={cx(
-        "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 font-bold text-brand-700",
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-100 font-bold text-brand-700",
+        // Default size only when the caller doesn't set one (cx doesn't merge Tailwind classes).
+        !/(^|\s)h-/.test(className ?? "") && "h-10 w-10",
         className,
       )}
       aria-hidden

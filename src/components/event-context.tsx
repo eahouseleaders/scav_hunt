@@ -11,6 +11,7 @@ import type {
   EventRow,
   LeaderboardRow,
   MissionRow,
+  OverrideRequestRow,
   PlayerRow,
   ReactionRow,
   SubmissionRow,
@@ -31,6 +32,7 @@ export const keys = {
   likes: (id: string) => ["likes", id] as const,
   comments: (id: string) => ["comments", id] as const,
   reactions: (id: string) => ["reactions", id] as const,
+  overrides: (id: string) => ["overrides", id] as const,
 };
 
 export function useEvent(eventId: string) {
@@ -222,6 +224,29 @@ export function useReactions(eventId: string) {
   });
 }
 
+/** Replace requests: a player sees their team's, a host sees all. Empty until the migration has run. */
+export function useOverrideRequests(eventId: string) {
+  const supabase = useSupabaseReady();
+  return useQuery({
+    queryKey: keys.overrides(eventId),
+    enabled: !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from("override_requests")
+        .select("*")
+        .eq("event_id", eventId)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) {
+        console.warn("[scav] replace requests unavailable:", error.message);
+        return [] as OverrideRequestRow[];
+      }
+      return data as OverrideRequestRow[];
+    },
+    refetchInterval: 30_000,
+  });
+}
+
 function useSupabaseReady(): SupabaseClient | null {
   const id = useIdentity();
   return id.kind === "loading" || id.kind === "none" ? null : id.supabase;
@@ -281,6 +306,11 @@ export function useEventRealtime(eventId: string, identity: Identity) {
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "override_requests", filter: `event_id=eq.${eventId}` },
+        () => qc.invalidateQueries({ queryKey: keys.overrides(eventId) }),
+      )
+      .on(
+        "postgres_changes",
         { event: "*", schema: "public", table: "players", filter: `event_id=eq.${eventId}` },
         () => qc.invalidateQueries({ queryKey: keys.players(eventId) }),
       )
@@ -323,6 +353,8 @@ export interface EventContextValue {
   likes: LikeRow[];
   comments: CommentRow[];
   reactions: ReactionRow[];
+  /** This team's replace requests. */
+  overrides: OverrideRequestRow[];
   /** Everyone in the event, for names on comments. */
   players: PlayerRow[];
   /** Live (non-rejected) submission by this player's team, per mission. */

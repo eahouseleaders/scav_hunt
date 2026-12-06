@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useHost } from "@/components/host-context";
+import { useOverrideRequests } from "@/components/event-context";
 import { TeamFilter } from "@/components/team-filter";
+import { ReplaceRequests } from "./replace-requests";
 import { MediaViewer, useViewer } from "@/components/media";
 import { SubmissionCard } from "@/components/submission-card";
 import { useSignedUrls, removeFiles } from "@/lib/supabase/storage";
@@ -39,6 +41,12 @@ export default function HostReview() {
   }, [forTeam, filter]);
 
   const { data: urls } = useSignedUrls(list.map((s) => s.thumb_path));
+  const requested = useOverrideRequests(event.id);
+  const { data: requestUrls } = useSignedUrls(
+    (requested.data ?? [])
+      .filter((r) => r.status === "pending")
+      .map((r) => submissions.find((s) => s.id === r.submission_id)?.thumb_path ?? null),
+  );
   const missionById = useMemo(() => new Map(missions.map((m) => [m.id, m])), [missions]);
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const playerById = useMemo(() => new Map(players.map((p) => [p.user_id, p])), [players]);
@@ -118,6 +126,7 @@ export default function HostReview() {
         )}
       </div>
       {error && <div className="mb-3"><ErrorBox>{error}</ErrorBox></div>}
+      <ReplaceRequests teamId={teamId} urls={requestUrls} onOpen={viewer.open} />
       {list.length === 0 ? (
         <Empty
           art="inbox"

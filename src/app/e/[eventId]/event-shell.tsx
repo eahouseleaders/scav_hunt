@@ -12,6 +12,7 @@ import {
   useComments,
   useLikes,
   useReactions,
+  useOverrideRequests,
   usePlayers,
   useEvent,
   useEventRealtime,
@@ -46,6 +47,7 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
   const likes = useLikes(eventId);
   const comments = useComments(eventId);
   const reactions = useReactions(eventId);
+  const overrides = useOverrideRequests(eventId);
   const players = usePlayers(eventId);
   useEventRealtime(eventId, identity);
   const uploads = useUploadQueue(eventId, identity);
@@ -87,11 +89,12 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
       likes: likes.data ?? [],
       comments: comments.data ?? [],
       reactions: reactions.data ?? [],
+      overrides: overrides.data ?? [],
       players: players.data ?? [],
       mySubmissionByMission: mine,
       isOpen: eventIsOpen(event.data, now),
     };
-  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, broadcasts.data, likes.data, comments.data, reactions.data, players.data, now]);
+  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, broadcasts.data, likes.data, comments.data, reactions.data, overrides.data, players.data, now]);
 
   if (event.isSuccess && event.data === null) {
     return (

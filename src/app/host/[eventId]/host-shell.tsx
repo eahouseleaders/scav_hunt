@@ -11,6 +11,7 @@ import {
   usePlayers,
   useSubmissions,
   useTeams,
+  useOverrideRequests,
   keys,
 } from "@/components/event-context";
 import { HostProvider, useIsHost } from "@/components/host-context";
@@ -23,6 +24,7 @@ const nav = [
   { slug: "teams", label: "Teams" },
   { slug: "review", label: "Review" },
   { slug: "players", label: "Players" },
+  { slug: "reports", label: "Reports" },
   { slug: "upload-test", label: "Upload test" },
 ];
 
@@ -37,6 +39,7 @@ export function HostShell({ eventId, children }: { eventId: string; children: Re
   const missions = useMissions(eventId);
   const submissions = useSubmissions(eventId);
   const players = usePlayers(eventId);
+  const overrides = useOverrideRequests(eventId);
   useEventRealtime(eventId, identity);
 
   if (identity.kind === "loading" || role.isPending) return <HostSkeleton />;
@@ -45,9 +48,11 @@ export function HostShell({ eventId, children }: { eventId: string; children: Re
   }
   if (!event.data || !teams.data || !missions.data || !submissions.data || !players.data) return <HostSkeleton />;
 
-  const pending = submissions.data.filter((s) => s.status === "pending").length;
+  const pending =
+    submissions.data.filter((s) => s.status === "pending").length +
+    (overrides.data ?? []).filter((r) => r.status === "pending").length;
   const refresh = () => {
-    for (const k of [keys.event, keys.teams, keys.missions, keys.submissions, keys.leaderboard, keys.players]) {
+    for (const k of [keys.event, keys.teams, keys.missions, keys.submissions, keys.leaderboard, keys.players, keys.overrides]) {
       qc.invalidateQueries({ queryKey: k(eventId) });
     }
   };
@@ -70,6 +75,12 @@ export function HostShell({ eventId, children }: { eventId: string; children: Re
           {event.data.status}
         </Badge>
         <span className="font-mono text-sm text-zinc-500">{event.data.join_code}</span>
+        <Link
+          href={`/join?code=${encodeURIComponent(event.data.join_code)}`}
+          className="ml-auto shrink-0 text-sm font-semibold text-brand-600 underline-offset-4 hover:underline"
+        >
+          Switch to player mode
+        </Link>
       </div>
       <nav className="flex flex-wrap gap-1.5 px-4 pt-3">
         {nav.map((n) => {

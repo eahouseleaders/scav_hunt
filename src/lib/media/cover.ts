@@ -46,6 +46,30 @@ export async function uploadCover(
   return supabase.storage.from(COVER_BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
+function pathOf(url: string): string | null {
+  const i = url.indexOf(PUBLIC_MARKER);
+  return i < 0 ? null : decodeURIComponent(url.slice(i + PUBLIC_MARKER.length).split("?")[0]);
+}
+
+/**
+ * Copy a cover into another event's folder (or as a library template), so each
+ * owner can replace or delete its picture without breaking the other's.
+ * Returns the new public URL, or the original URL if it isn't one of ours.
+ */
+export async function copyCover(
+  supabase: SupabaseClient,
+  url: string,
+  eventId: string,
+  kind: "mission" | "template",
+): Promise<string> {
+  const from = pathOf(url);
+  if (!from) return url;
+  const to = `${eventId}/${kind}-${crypto.randomUUID()}.jpg`;
+  const { error } = await supabase.storage.from(COVER_BUCKET).copy(from, to);
+  if (error) throw error;
+  return supabase.storage.from(COVER_BUCKET).getPublicUrl(to).data.publicUrl;
+}
+
 /** Best-effort delete of a cover we uploaded earlier. Ignores URLs from elsewhere. */
 export async function removeCover(supabase: SupabaseClient, url: string | null | undefined) {
   if (!url) return;

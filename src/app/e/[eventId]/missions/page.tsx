@@ -6,7 +6,7 @@ import { MissionSheet } from "@/components/mission-sheet";
 import { Badge, Empty, PointsChip, cx } from "@/components/ui";
 import { CountUp, ProgressRing } from "@/components/stats";
 import { InstallPrompt } from "@/components/install-prompt";
-import { CameraIcon, LockIcon, MapPinIcon, PencilIcon, VideoIcon } from "@/components/icons";
+import { CameraIcon, LockIcon, PencilIcon, VideoIcon } from "@/components/icons";
 import { VIDEO_MAX_SECONDS } from "@/lib/media/video";
 import type { MissionRow } from "@/lib/types";
 
@@ -14,7 +14,6 @@ const typeIcon: Record<MissionRow["type"], React.ComponentType<{ className?: str
   photo: CameraIcon,
   video: VideoIcon,
   text: PencilIcon,
-  gps: MapPinIcon,
 };
 
 /** One line that tells a player what to do, so they don't need to open the mission to find out. */
@@ -26,8 +25,6 @@ function howTo(m: MissionRow): string {
       return `Record a video, up to ${VIDEO_MAX_SECONDS} s`;
     case "text":
       return "Type your answer";
-    default:
-      return "Go to the spot";
   }
 }
 

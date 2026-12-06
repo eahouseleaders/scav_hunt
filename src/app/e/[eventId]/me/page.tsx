@@ -13,11 +13,15 @@ import { BroadcastList } from "@/components/broadcasts";
 import { getGuestSupabase } from "@/lib/supabase/client";
 import { setLastEventId } from "@/lib/session";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { useAppHost, useIsHost } from "@/components/host-context";
+import { HostPasswordCard } from "@/components/host-password";
 
 export default function MePage() {
   const { identity, event, player, team, teams, submissions, missions, broadcasts } = useEventContext();
   const router = useRouter();
   const viewer = useViewer();
+  const isHost = useIsHost(event.id, identity);
+  const appHost = useAppHost(identity);
 
   const mine = useMemo(() => submissions.filter((s) => s.team_id === team.id), [submissions, team.id]);
   const byMe = mine.filter((s) => s.user_id === player.user_id);
@@ -65,6 +69,19 @@ export default function MePage() {
           )}
         </div>
       </Card>
+
+      {isHost.data && (
+        <div className="flex items-center gap-3 rounded-md border border-brand-300 bg-brand-50 p-4">
+          <div className="min-w-0 flex-1">
+            <p className="font-bold">You&apos;re a host of this hunt</p>
+            <p className="text-sm text-zinc-600">Review submissions, manage teams and send messages.</p>
+          </div>
+          <LinkButton href={`/host/${event.id}`} className="shrink-0 px-3 py-2 text-sm">
+            Switch to host mode
+          </LinkButton>
+        </div>
+      )}
+      {appHost.data && <HostPasswordCard identity={identity} />}
 
       <section>
         <h2 className="mb-2 flex items-center gap-2 font-bold"><MegaphoneIcon className="h-5 w-5 text-brand-600" /> Host messages</h2>

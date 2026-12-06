@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useHost } from "@/components/host-context";
 import { errorMessage, UserError } from "@/lib/format";
-import type { MissionRow, MissionType } from "@/lib/types";
-import { Badge, Button, Card, ErrorBox, Input, Label, Sheet, cx } from "@/components/ui";
+import type { MissionRow, MissionTemplateRow, MissionType } from "@/lib/types";
+import { MissionLibrary } from "@/components/mission-library";
+import { libraryKey, saveToLibrary, useLibrary } from "@/lib/library";
+import { Badge, Button, Card, ErrorBox, Input, Label, Sheet, Toast, cx } from "@/components/ui";
 import { CoverPicker } from "@/components/cover-picker";
 import { ImageIcon, LockIcon } from "@/components/icons";
-import { removeCover } from "@/lib/media/cover";
+import { copyCover, removeCover } from "@/lib/media/cover";
 
 type Draft = {
   title: string;
@@ -41,6 +44,41 @@ export default function HostMissions() {
   const { identity, event, missions, submissions, refresh } = useHost();
   const [editing, setEditing] = useState<MissionRow | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const library = useLibrary(identity);
+  const inLibrary = useMemo(
+    () => new Set((library.data ?? []).map((t) => t.source_mission_id).filter(Boolean) as string[]),
+    [library.data],
+  );
+
+  const toggle = (id: string) =>
+    setSelected((s) => {
+      const next = new Set(s);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  async function saveSelected() {
+    setSaving(true);
+    setError(null);
+    try {
+      const r = await saveToLibrary(identity.supabase, event, missions.filter((m) => selected.has(m.id)));
+      await qc.invalidateQueries({ queryKey: libraryKey });
+      setSelected(new Set());
+      const msg = [r.added && `${r.added} added`, r.updated && `${r.updated} updated`].filter(Boolean).join(", ");
+      setToast(`Library: ${msg}`);
+      setTimeout(() => setToast(null), 3000);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const countFor = (id: string) => submissions.filter((s) => s.mission_id === id && s.status !== "rejected").length;
 
@@ -68,15 +106,40 @@ export default function HostMissions() {
 
   return (
     <main className="p-4">
-      <div className="mb-3 flex items-center gap-3">
-        <h2 className="font-bold">{missions.length} missions · {missions.reduce((a, m) => a + m.points, 0)} pts total</h2>
-        <Button className="ml-auto" onClick={() => setEditing("new")}>+ Add mission</Button>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h2 className="mr-auto font-bold">{missions.length} missions · {missions.reduce((a, m) => a + m.points, 0)} pts total</h2>
+        <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => setShowLibrary(true)}>Library</Button>
+        <Button className="px-3 py-2 text-sm" onClick={() => setEditing("new")}>+ Add mission</Button>
       </div>
+      {missions.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md bg-zinc-100 px-3 py-2 text-sm">
+          <label className="flex items-center gap-2 font-semibold">
+            <input
+              type="checkbox"
+              checked={selected.size === missions.length}
+              onChange={(e) => setSelected(e.target.checked ? new Set(missions.map((m) => m.id)) : new Set())}
+            />
+            {selected.size ? `${selected.size} selected` : "Select missions to save to the shared library"}
+          </label>
+          {selected.size > 0 && (
+            <Button className="ml-auto px-3 py-1.5 text-sm" loading={saving} onClick={saveSelected}>
+              Save to library
+            </Button>
+          )}
+        </div>
+      )}
       {error && <ErrorBox>{error}</ErrorBox>}
       <ul className="space-y-2">
         {missions.map((m, i) => (
           <li key={m.id}>
             <Card className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={selected.has(m.id)}
+                onChange={() => toggle(m.id)}
+                aria-label={`Select ${m.title}`}
+                className="h-4 w-4 shrink-0"
+              />
               <div className="flex flex-col text-zinc-400">
                 <button onClick={() => move(m, -1)} disabled={i === 0} className="disabled:opacity-20">▲</button>
                 <button onClick={() => move(m, 1)} disabled={i === missions.length - 1} className="disabled:opacity-20">▼</button>
@@ -100,6 +163,7 @@ export default function HostMissions() {
                   {m.release_at && new Date(m.release_at) > new Date() && <Badge tone="zinc">scheduled</Badge>}
                   {(m.unlock_after_mission_id || m.unlock_at_points != null) && <Badge tone="zinc"><span className="inline-flex items-center gap-1"><LockIcon className="h-3 w-3" /> unlockable</span></Badge>}
                   <Badge tone="green">{countFor(m.id)} done</Badge>
+                  {inLibrary.has(m.id) && <Badge tone="brand">in library</Badge>}
                 </div>
               </div>
               <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => setEditing(m)}>Edit</Button>
@@ -121,6 +185,15 @@ export default function HostMissions() {
           eventId={event.id}
         />
       )}
+      {showLibrary && (
+        <Sheet open onClose={() => setShowLibrary(false)} title="Mission library">
+          <p className="mb-3 text-sm text-zinc-500">
+            Missions saved by any host. Add one to this event with “+ Add mission”, then “Start from the library”.
+          </p>
+          <MissionLibrary identity={identity} mode="manage" />
+        </Sheet>
+      )}
+      <Toast message={toast} tone="green" />
     </main>
   );
 }
@@ -140,6 +213,8 @@ function MissionEditor({
 }) {
   const { identity, missions } = useHost();
   const [d, setD] = useState<Draft>(blank);
+  const [picking, setPicking] = useState(false);
+  const [fromTemplate, setFromTemplate] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -170,6 +245,25 @@ function MissionEditor({
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const originalCover = mission?.cover_url ?? "";
+
+  // Fill the form from a library template. Its cover is copied into this event's folder.
+  async function applyTemplate(t: MissionTemplateRow) {
+    const cover = t.cover_url ? await copyCover(identity.supabase, t.cover_url, eventId, "mission") : "";
+    if (d.cover_url && d.cover_url !== originalCover) void removeCover(identity.supabase, d.cover_url);
+    setD({
+      ...blank,
+      title: t.title,
+      description: t.description,
+      type: t.type,
+      points: t.points,
+      capture_only: t.capture_only,
+      needs_approval: t.needs_approval,
+      answers: t.answers.join("\n"),
+      cover_url: cover,
+    });
+    setFromTemplate(t.title);
+    setPicking(false);
+  }
 
   // Closing without saving: delete a cover that was uploaded but never saved.
   function cancel() {
@@ -226,8 +320,24 @@ function MissionEditor({
   }
 
   return (
-    <Sheet open onClose={cancel} title={mission ? "Edit mission" : "New mission"}>
+    <Sheet open onClose={cancel} title={mission ? "Edit mission" : picking ? "Choose a saved mission" : "New mission"}>
+      {!mission && picking ? (
+        <div className="space-y-3">
+          <MissionLibrary identity={identity} mode="pick" onPick={applyTemplate} />
+          <Button variant="ghost" className="w-full" onClick={() => setPicking(false)}>Back to the form</Button>
+        </div>
+      ) : (
       <form onSubmit={save} className="space-y-3">
+        {!mission && (
+          <div className="flex items-center gap-2 rounded-md bg-brand-50 px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1 truncate">
+              {fromTemplate ? <>From the library: <span className="font-semibold">{fromTemplate}</span></> : "Reuse a mission saved by any host."}
+            </span>
+            <Button type="button" variant="secondary" className="shrink-0 px-3 py-1.5 text-sm" onClick={() => setPicking(true)}>
+              {fromTemplate ? "Pick another" : "Start from the library"}
+            </Button>
+          </div>
+        )}
         <div>
           <Label>Title</Label>
           <Input value={d.title} onChange={(e) => set("title", e.target.value)} required maxLength={80} />
@@ -318,6 +428,7 @@ function MissionEditor({
         {error && <ErrorBox>{error}</ErrorBox>}
         <Button type="submit" className="w-full" loading={busy}>Save</Button>
       </form>
+      )}
     </Sheet>
   );
 }

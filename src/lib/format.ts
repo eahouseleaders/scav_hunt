@@ -52,6 +52,9 @@ const DB_FRIENDLY: Record<string, string> = {
   "Team password must be at least 4 characters": "Team password must be at least 4 characters.",
   "Add at least one accepted answer": "Add at least one accepted answer.",
   "Invalid avatar": "That picture couldn't be saved. Try another one.",
+  "Only the person who posted this can change it": "Only the person who posted this can change it. Ask a host to replace it instead.",
+  "Submission not found": "That submission isn't there any more.",
+  "Host password must be at least 8 characters": "The host password must be at least 8 characters.",
 };
 
 /**
