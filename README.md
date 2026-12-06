@@ -32,6 +32,7 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 | `src/lib/media/queue.ts` | IndexedDB queue: a submission survives a closed tab / lost signal and uploads when back online |
 | `scripts/online-tests.mjs` | End-to-end checks against the real project: guest auth, join, RLS, text answers, storage policies, likes, comments, unlocks, Realtime. `node --env-file=.env.local scripts/online-tests.mjs` |
 | `scripts/db-check.mjs` | Tables, bucket and seed sanity check |
+| `scripts/ui-smoke.mjs` | Headless Chromium (phone + laptop) joins TEST2026 as a guest on the **live site** and checks every player tab renders. `node scripts/ui-smoke.mjs [baseUrl]` (first run: `npx playwright install chromium`) |
 | `scripts/load-test.mjs` | 100 fake players hammering a **staging** project (service role; see the file header) |
 | `src/lib/media/` | Photo compression (1600 px JPEG), video transcoding (20 s, 720p H.264, Mediabunny/WebCodecs), uploads (TUS for video) |
 | `src/components/event-context.tsx` | Queries + Realtime subscription + 15 s polling fallback |

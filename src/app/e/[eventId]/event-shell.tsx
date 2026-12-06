@@ -120,7 +120,7 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
 
   return (
     <EventProvider value={value}>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-20">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:max-w-3xl">
         <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur">
           <div className="flex items-center gap-3 px-4 py-2">
             <EALogo mark className="h-9" />

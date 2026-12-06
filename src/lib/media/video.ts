@@ -1,14 +1,9 @@
-import {
-  ALL_FORMATS,
-  BlobSource,
-  BufferTarget,
-  Conversion,
-  Input,
-  Mp4OutputFormat,
-  Output,
-  canEncodeVideo,
-} from "mediabunny";
+import type { BufferTarget } from "mediabunny";
 import { UserError } from "@/lib/format";
+
+// Mediabunny is ~600 KB and only needed when a video is actually being compressed, so it is
+// loaded on demand instead of shipping with every missions screen.
+const loadMediabunny = () => import("mediabunny");
 
 // Limits from docs/… → Media limits and compression.
 export const VIDEO_MAX_SECONDS = 20;
@@ -95,6 +90,7 @@ export function capturePoster(file: Blob, atSeconds = 1): Promise<Blob> {
 export async function canTranscode(): Promise<boolean> {
   if (typeof VideoEncoder === "undefined") return false;
   try {
+    const { canEncodeVideo } = await loadMediabunny();
     return await canEncodeVideo("avc", { width: 1280, height: 720, bitrate: VIDEO_BITRATE });
   } catch {
     return false;
@@ -115,6 +111,7 @@ export async function compressVideo(
     throw new VideoTooLongError(probed);
   }
 
+  const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } = await loadMediabunny();
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   const durationS = Number.isFinite(probed) ? probed : await input.computeDuration();
   if (durationS > VIDEO_MAX_SECONDS_TOLERANCE) throw new VideoTooLongError(durationS);

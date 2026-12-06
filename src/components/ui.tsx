@@ -177,7 +177,7 @@ export function Toast({ message, tone = "zinc" }: { message: string | null; tone
   if (!message || dismissed === message) return null;
   const tones = { zinc: "bg-navy text-white", green: "bg-green-700 text-white", red: "bg-brand-600 text-white" };
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
       <div className={cx("rounded-md px-5 py-2.5 text-sm font-bold shadow-lg", tones[tone])}>{message}</div>
     </div>
   );

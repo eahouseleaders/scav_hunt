@@ -2,7 +2,7 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -52,21 +52,47 @@ export interface Identity {
 }
 
 /**
+ * The guest session lives in one module-level store shared by every useIdentity() call.
+ * With per-hook state, each new call site started as "loading" (guest client) for one
+ * render, and any query that fired during that render went out with the wrong client:
+ * Clerk players got "permission denied" for signed URLs and their photos never loaded.
+ */
+type GuestUid = string | null | undefined; // undefined = not read from storage yet
+let guestUid: GuestUid = undefined;
+const listeners = new Set<() => void>();
+let watching = false;
+
+function setGuestUid(next: GuestUid) {
+  if (next === guestUid) return;
+  guestUid = next;
+  for (const l of listeners) l();
+}
+
+function startGuestWatch() {
+  if (watching) return;
+  watching = true;
+  const guest = getGuestSupabase();
+  guest.auth.getSession().then(({ data }) => setGuestUid(data.session?.user.id ?? null));
+  guest.auth.onAuthStateChange((_e, session) => setGuestUid(session?.user.id ?? null));
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  startGuestWatch();
+  return () => {
+    listeners.delete(listener);
+  };
+}
+const getSnapshot = () => guestUid;
+const getServerSnapshot = (): GuestUid => undefined;
+
+/**
  * Who is using the app right now, and the Supabase client to use for them.
  * Clerk wins over a leftover guest session.
  */
 export function useIdentity(): Identity {
   const { isLoaded, isSignedIn, userId, getToken } = useAuth();
-  const [guestUid, setGuestUid] = useState<string | null | undefined>(undefined);
-
-  useEffect(() => {
-    const guest = getGuestSupabase();
-    guest.auth.getSession().then(({ data }) => setGuestUid(data.session?.user.id ?? null));
-    const { data: sub } = guest.auth.onAuthStateChange((_e, session) =>
-      setGuestUid(session?.user.id ?? null),
-    );
-    return () => sub.subscription.unsubscribe();
-  }, []);
+  const guestUid = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   return useMemo<Identity>(() => {
     if (!isLoaded || guestUid === undefined) {

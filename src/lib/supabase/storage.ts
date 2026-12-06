@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { useSupabase } from "./client";
+import { useIdentity } from "./client";
 
 export const BUCKET = "submissions";
 const SIGNED_URL_TTL_S = 60 * 60;
@@ -25,14 +25,20 @@ export async function signUrls(supabase: SupabaseClient, paths: string[]) {
   return map;
 }
 
-/** Batch-signs a list of storage paths; cached for ~50 min. */
+/**
+ * Batch-signs a list of storage paths; cached for ~50 min.
+ * Waits for the identity to resolve (signing needs the player's own credentials) and keeps
+ * the previous map while a longer list is being signed, so existing thumbnails don't flash.
+ */
 export function useSignedUrls(paths: (string | null | undefined)[]) {
-  const supabase = useSupabase();
+  const { kind, uid, supabase } = useIdentity();
   const clean = paths.filter((p): p is string => !!p).sort();
   return useQuery({
-    queryKey: ["signed-urls", clean],
+    queryKey: ["signed-urls", uid, clean],
     queryFn: () => signUrls(supabase, clean),
-    enabled: clean.length > 0,
+    enabled: clean.length > 0 && (kind === "clerk" || kind === "guest"),
+    placeholderData: keepPreviousData,
+    retry: 2,
     staleTime: 50 * 60 * 1000,
     gcTime: 60 * 60 * 1000,
   });

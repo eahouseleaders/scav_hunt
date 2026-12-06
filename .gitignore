@@ -45,3 +45,6 @@ scripts/fixtures/*
 
 .vercel
 .env*
+
+# Browser smoke-test screenshots
+scripts/ui-smoke-*.png

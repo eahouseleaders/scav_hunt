@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSupabase } from "@/lib/supabase/client";
+import { useIdentity } from "@/lib/supabase/client";
 import type { PointAdjustmentRow, SubmissionRow, TeamRow } from "@/lib/types";
 
 /**
@@ -22,9 +22,10 @@ export function PointsChart({
   submissions: SubmissionRow[];
   startAt: string | null;
 }) {
-  const supabase = useSupabase();
+  const { kind, uid, supabase } = useIdentity();
   const adjustments = useQuery({
-    queryKey: ["adjustments", eventId],
+    queryKey: ["adjustments", eventId, uid],
+    enabled: kind === "clerk" || kind === "guest",
     queryFn: async () => {
       const { data, error } = await supabase.from("point_adjustments").select("*").eq("event_id", eventId);
       if (error) throw error;

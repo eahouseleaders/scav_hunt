@@ -123,6 +123,16 @@ try {
   check("non-media MIME blocked by bucket", !!bad.error);
   const signed = await B.storage.from("submissions").createSignedUrl(own, 60);
   check("other player can get a signed URL for event media", !!signed.data?.signedUrl, signed.error?.message);
+  // The app batch-signs thumbnails (createSignedUrls) and loads them with a plain GET.
+  const batch = await B.storage.from("submissions").createSignedUrls([own], 60);
+  const batchUrl = batch.data?.find((r) => r.path === own)?.signedUrl;
+  check("batch signing returns a URL keyed by path", !!batchUrl, batch.error?.message ?? JSON.stringify(batch.data));
+  if (batchUrl) {
+    const img = await fetch(batchUrl);
+    check("signed URL serves the image without auth", img.ok && (img.headers.get("content-type") ?? "").startsWith("image/jpeg"), `${img.status} ${img.headers.get("content-type")}`);
+  }
+  const anonSign = await guest().storage.from("submissions").createSignedUrls([own], 60);
+  check("no session cannot sign event media (what Clerk players hit when a query fired early)", !anonSign.data?.some((r) => r.signedUrl), JSON.stringify(anonSign.data ?? anonSign.error?.message).slice(0, 120));
   const sub = await A.from("submissions").insert({ event_id: ev.id, mission_id: photoMission.id, team_id: red.id, media_type: "photo", media_path: own, thumb_path: own, bytes: JPEG.length }).select().single();
   check("photo submission row inserted (auto-approved, points set)", sub.data?.status === "approved" && sub.data?.points_awarded === photoMission.points, sub.error?.message);
   const dup = await A.from("submissions").insert({ event_id: ev.id, mission_id: photoMission.id, team_id: red.id, media_type: "photo", media_path: own, thumb_path: own });

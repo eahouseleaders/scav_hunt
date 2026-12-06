@@ -16,7 +16,7 @@ export function TabBar({ eventId }: { eventId: string }) {
   const path = usePathname();
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-      <ul className="mx-auto flex max-w-lg lg:max-w-5xl">
+      <ul className="mx-auto flex max-w-lg md:max-w-3xl">
         {tabs.map(({ slug, label, Icon }) => {
           const href = `/e/${eventId}/${slug}`;
           const active = path.startsWith(href);

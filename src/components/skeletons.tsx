@@ -49,7 +49,7 @@ export function ListSkeleton({ rows = 5, label = "Loading…" }: { rows?: number
 /** The player app: sticky header, mission cards and the bottom tab bar. */
 export function PlayerSkeleton({ label = "Loading your hunt…" }: { label?: string }) {
   return (
-    <SkeletonRoot label={label} className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-20">
+    <SkeletonRoot label={label} className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:max-w-3xl">
       <div className="flex items-center gap-3 border-b border-zinc-200 bg-white px-4 py-2">
         <Skeleton className="h-9 w-9 shrink-0" />
         <div className="flex-1 space-y-1.5">

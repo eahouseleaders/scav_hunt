@@ -38,6 +38,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <ClerkProvider>
       <html lang="en" className={`${lato.variable} ${spaceGrotesk.variable} h-full antialiased`}>
+        <head>
+          {/* Every screen talks to Supabase straight away; opening the connection early saves a round trip on phones. */}
+          {process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="anonymous" />}
+        </head>
         <body className="min-h-full flex flex-col bg-white text-zinc-900">
           <Providers>{children}</Providers>
         </body>

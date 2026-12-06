@@ -21,12 +21,28 @@ export function SignedImage({
   /** Pre-signed map from useSignedUrls, when the parent batched them. */
   urls?: Record<string, string>;
 }) {
-  const own = useSignedUrls(urls ? [] : [path]);
-  const src = path ? (urls ?? own.data ?? {})[path] : undefined;
+  // Sign this one path ourselves only when the parent's batch doesn't have it yet (or failed).
+  const batched = path ? urls?.[path] : undefined;
+  const own = useSignedUrls(batched ? [] : [path]);
+  const src = batched ?? (path ? own.data?.[path] : undefined);
   if (!src) {
+    const failed = own.isError || (own.isSuccess && !!path && !own.data?.[path]);
     return (
       <div className={cx("flex items-center justify-center bg-zinc-100 text-zinc-400", className)}>
-        <Spinner className="h-5 w-5" />
+        {failed ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              own.refetch();
+            }}
+            className="rounded-md bg-white/80 px-3 py-1.5 text-xs font-semibold text-zinc-600"
+          >
+            Tap to retry
+          </button>
+        ) : (
+          <Spinner className="h-5 w-5" />
+        )}
       </div>
     );
   }
