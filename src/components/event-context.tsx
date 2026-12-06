@@ -64,13 +64,16 @@ export function useMyPlayer(eventId: string) {
   });
 }
 
+// Explicit columns: password_hash is not readable by players or hosts, so select("*") is refused.
+const TEAM_COLUMNS = "id, event_id, name, colour, created_at";
+
 export function useTeams(eventId: string) {
   const supabase = useSupabaseReady();
   return useQuery({
     queryKey: keys.teams(eventId),
     enabled: !!supabase,
     queryFn: async () => {
-      const { data, error } = await supabase!.from("teams").select("*").eq("event_id", eventId).order("name");
+      const { data, error } = await supabase!.from("teams").select(TEAM_COLUMNS).eq("event_id", eventId).order("name");
       if (error) throw error;
       return data as TeamRow[];
     },

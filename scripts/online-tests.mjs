@@ -82,6 +82,24 @@ try {
   const otherTeam = await A.from("submissions").insert({ event_id: ev.id, mission_id: photoMission.id, team_id: blue.id, media_type: "photo", media_path: "x", thumb_path: "y" });
   check("cannot submit for another team", !!otherTeam.error);
 
+  // ── 3b. the exact queries the player app runs on load ───────────────
+  // (A single failing one leaves the app stuck on its loading screen.)
+  const appQueries = {
+    events: A.from("events").select("*").eq("id", ev.id),
+    players: A.from("players").select("*").eq("event_id", ev.id),
+    teams: A.from("teams").select("id, event_id, name, colour, created_at").eq("event_id", ev.id).order("name"),
+    missions: A.from("missions").select("*").eq("event_id", ev.id).order("sort_order"),
+    submissions: A.from("submissions").select("*").eq("event_id", ev.id).order("created_at", { ascending: false }).limit(1000),
+    leaderboard: A.from("leaderboard").select("*").eq("event_id", ev.id).order("total", { ascending: false }),
+    broadcasts: A.from("broadcasts").select("*").eq("event_id", ev.id),
+    likes: A.from("likes").select("*").eq("event_id", ev.id),
+    comments: A.from("comments").select("*").eq("event_id", ev.id),
+  };
+  for (const [name, q] of Object.entries(appQueries)) {
+    const r = await q;
+    check(`app load query: ${name}`, !r.error, r.error?.message);
+  }
+
   // ── 4. text answers + unlock ────────────────────────────────────────
   check("locked mission rejects answers", /locked/i.test((await A.rpc("submit_text_answer", { p_mission_id: gated.id, p_answer: "open" })).error?.message ?? ""));
   check("wrong text answer", (await A.rpc("submit_text_answer", { p_mission_id: riddle.id, p_answer: "zzz" })).data === "wrong");
