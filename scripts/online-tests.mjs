@@ -127,13 +127,15 @@ try {
   const got = new Promise((resolve) => {
     B.channel("test:" + ev.id).on("postgres_changes", { event: "INSERT", schema: "public", table: "broadcasts", filter: `event_id=eq.${ev.id}` }, (p) => resolve(p.new)).subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
+        // SUBSCRIBED fires slightly before the server registers the change listener; let it settle.
+        await new Promise((r) => setTimeout(r, 1500));
         await admin.from("broadcasts").insert({ event_id: ev.id, message: "ONLINE-TEST ping", created_by: "test" });
       }
     });
-    setTimeout(() => resolve(null), 8000);
+    setTimeout(() => resolve(null), 10000);
   });
   const row = await got;
-  check("Realtime delivers a broadcast insert to a player within 8 s", row?.message === "ONLINE-TEST ping");
+  check("Realtime delivers a broadcast insert to a player within 10 s", row?.message === "ONLINE-TEST ping");
   cleanup.push(() => admin.from("broadcasts").delete().eq("message", "ONLINE-TEST ping"));
 
   // ── 8. host-only functions refuse players ───────────────────────────
