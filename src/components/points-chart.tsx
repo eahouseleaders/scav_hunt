@@ -81,7 +81,7 @@ export function PointsChart({
   if (submissions.filter((s) => s.status === "approved").length === 0) return null;
 
   return (
-    <figure className="rounded-none bg-white p-3 shadow-sm ring-1 ring-zinc-300">
+    <figure className="rounded-md bg-white p-3 shadow-sm ring-1 ring-zinc-300">
       <figcaption className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-600">
         <span className="font-semibold text-zinc-800">Points over time</span>
         {teams.map((t) => (

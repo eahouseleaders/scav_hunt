@@ -8,6 +8,7 @@ import {
   Output,
   canEncodeVideo,
 } from "mediabunny";
+import { UserError } from "@/lib/format";
 
 // Limits from docs/… → Media limits and compression.
 export const VIDEO_MAX_SECONDS = 20;
@@ -24,7 +25,7 @@ export interface CompressedVideo {
   ext: "mp4" | "webm";
 }
 
-export class VideoTooLongError extends Error {
+export class VideoTooLongError extends UserError {
   constructor(public readonly durationS: number) {
     super(`That video is ${Math.round(durationS)} s. Trim it to ${VIDEO_MAX_SECONDS} s or less.`);
   }
@@ -146,16 +147,16 @@ export async function compressVideo(
     showWarnings: false,
   });
   if (!conversion.isValid) {
-    throw new Error("This phone can't compress that video. Try recording in the app instead.");
+    throw new UserError("This phone can't compress that video. Try recording in the app instead.");
   }
   conversion.onProgress = (p) => onProgress?.(Math.round(p * 100));
   await conversion.execute();
 
   const buffer = (output.target as BufferTarget).buffer;
-  if (!buffer) throw new Error("Compression produced no output");
+  if (!buffer) throw new UserError("Compression produced no output");
   const video = new Blob([buffer], { type: "video/mp4" });
   if (video.size > VIDEO_HARD_LIMIT_BYTES) {
-    throw new Error("That video is still too large after compression. Try a shorter clip.");
+    throw new UserError("That video is still too large after compression. Try a shorter clip.");
   }
 
   const poster = await capturePoster(video);
@@ -169,7 +170,7 @@ export async function compressVideo(
 export async function wrapRecordedClip(blob: Blob, durationS: number): Promise<CompressedVideo> {
   if (durationS > VIDEO_MAX_SECONDS_TOLERANCE) throw new VideoTooLongError(durationS);
   if (blob.size > VIDEO_HARD_LIMIT_BYTES) {
-    throw new Error("That recording is too large. Try again with a shorter clip.");
+    throw new UserError("That recording is too large. Try again with a shorter clip.");
   }
   const poster = await capturePoster(blob);
   const ext = blob.type.includes("mp4") ? "mp4" : "webm";

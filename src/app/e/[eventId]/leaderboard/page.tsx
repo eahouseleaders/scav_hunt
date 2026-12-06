@@ -20,7 +20,7 @@ export default function LeaderboardPage() {
           <li
             key={r.team_id}
             className={cx(
-              "relative overflow-hidden rounded-none bg-white p-4 shadow-sm ring-1",
+              "relative overflow-hidden rounded-md bg-white p-4 shadow-sm ring-1",
               r.team_id === team.id ? "ring-brand-400" : "ring-zinc-300",
             )}
           >

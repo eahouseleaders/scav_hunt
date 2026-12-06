@@ -1,5 +1,6 @@
 "use client";
 
+import { MegaphoneIcon, XIcon } from "@/components/icons";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useHost } from "@/components/host-context";
@@ -40,7 +41,7 @@ export function BroadcastCard({ onSent }: { onSent: () => void }) {
 
   return (
     <Card className="md:col-span-2">
-      <h2 className="mb-3 font-bold">📣 Broadcast to players</h2>
+      <h2 className="mb-3 flex items-center gap-2 font-bold"><MegaphoneIcon className="h-5 w-5 text-brand-600" /> Broadcast to players</h2>
       <form onSubmit={send} className="flex gap-2">
         <textarea
           value={message}
@@ -48,7 +49,7 @@ export function BroadcastCard({ onSent }: { onSent: () => void }) {
           rows={2}
           maxLength={500}
           placeholder="e.g. Bonus round! Double points on video missions for the next 15 minutes."
-          className="flex-1 rounded-none border border-zinc-300 px-4 py-3 outline-none focus:border-navy"
+          className="flex-1 rounded-md border border-zinc-300 px-4 py-3 outline-none focus:border-navy"
         />
         <Button type="submit" loading={busy} disabled={!message.trim()}>Send</Button>
       </form>
@@ -59,7 +60,7 @@ export function BroadcastCard({ onSent }: { onSent: () => void }) {
             <li key={b.id} className="flex items-start gap-2 text-zinc-600">
               <span className="flex-1 whitespace-pre-wrap">{b.message}</span>
               <span className="shrink-0 text-xs text-zinc-400">{timeAgo(b.created_at)}</span>
-              <button onClick={() => remove(b.id)} className="text-xs text-red-500" aria-label="Delete">✕</button>
+              <button onClick={() => remove(b.id)} className="text-xs text-red-500" aria-label="Delete"><XIcon className="h-4 w-4" /></button>
             </li>
           ))}
         </ul>

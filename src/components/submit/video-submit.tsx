@@ -1,5 +1,6 @@
 "use client";
 
+import { FlipIcon, VideoIcon } from "@/components/icons";
 import { useEffect, useRef, useState } from "react";
 import type { MissionRow } from "@/lib/types";
 import { Button, ErrorBox, ProgressBar } from "@/components/ui";
@@ -61,10 +62,14 @@ export function VideoSubmit({ mission, onDone }: { mission: MissionRow; onDone: 
       />
       {busy ? (
         <ProgressBar value={state.progress} label={label} />
+      ) : state.stage === "queued" ? (
+        <div className="bg-amber-50 p-3 text-center text-sm text-amber-900">
+          Saved on this phone. It will upload as soon as you&apos;re back online.
+        </div>
       ) : (
         <>
           <Button className="w-full py-4 text-lg" onClick={() => setRecording(true)}>
-            🎥 Record ({VIDEO_MAX_SECONDS} s max)
+            <VideoIcon className="h-5 w-5" /> Record ({VIDEO_MAX_SECONDS} s max)
           </Button>
           {!mission.capture_only && webcodecs && (
             <Button variant="secondary" className="w-full" onClick={() => inputRef.current?.click()}>
@@ -174,7 +179,7 @@ function Recorder({
         </span>
         {!live && (
           <button onClick={() => setFacing((f) => (f === "user" ? "environment" : "user"))} className="rounded-full bg-black/50 px-3 py-1.5">
-            🔄
+            <FlipIcon className="h-5 w-5" />
           </button>
         )}
       </div>

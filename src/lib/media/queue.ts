@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Identity } from "@/lib/supabase/client";
 import { removeFiles } from "@/lib/supabase/storage";
 import { uploadResumable, uploadSmall } from "./upload";
-import { isUniqueViolation } from "@/lib/format";
+import { isUniqueViolation, UserError } from "@/lib/format";
 import type { MediaType } from "@/lib/types";
 
 /**
@@ -97,7 +97,7 @@ export async function performUpload(
       await uploadSmall(supabase, item.mainPath, item.full, item.contentType);
     } else {
       const token = await getAccessToken();
-      if (!token) throw new Error("Not signed in");
+      if (!token) throw new UserError("Not signed in");
       await uploadResumable(token, item.mainPath, item.full, item.contentType, { onProgress });
     }
     await insertRow(supabase, item);

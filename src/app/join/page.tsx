@@ -177,7 +177,7 @@ function Join() {
                 key={t.id}
                 onClick={() => setTeamId(t.id)}
                 className={cx(
-                  "flex items-center gap-3 rounded-none border-2 px-4 py-3 text-left font-semibold",
+                  "flex items-center gap-3 rounded-md border-2 px-4 py-3 text-left font-semibold",
                   teamId === t.id ? "border-brand-600 bg-brand-50" : "border-zinc-200 bg-white",
                 )}
               >

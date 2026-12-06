@@ -79,7 +79,7 @@ export default function HostReview() {
           <button
             key={f}
             onClick={() => setFilter(f)}
-            className={cx("rounded-none px-3 py-1.5 text-sm font-bold", filter === f ? "bg-navy text-white" : "bg-white ring-1 ring-zinc-200")}
+            className={cx("rounded-md px-3 py-1.5 text-sm font-bold", filter === f ? "bg-navy text-white" : "bg-white ring-1 ring-zinc-200")}
           >
             {f} ({counts[f]})
           </button>

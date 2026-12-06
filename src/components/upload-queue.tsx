@@ -1,5 +1,6 @@
 "use client";
 
+import { WifiOffIcon } from "@/components/icons";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { invalidateEvent } from "@/components/event-context";
@@ -79,7 +80,7 @@ export function UploadQueueBanner({ pending, active }: { pending: QueuedUpload[]
   const item = pending.find((p) => p.id === active?.id) ?? pending[0];
   return (
     <div className="flex items-center gap-2 bg-amber-100 px-4 py-1.5 text-sm text-amber-900">
-      {active ? <Spinner className="h-4 w-4" /> : <span>📶</span>}
+      {active ? <Spinner className="h-4 w-4" /> : <WifiOffIcon className="h-4 w-4 shrink-0" />}
       <span className="truncate">
         {active
           ? `Uploading "${item.missionTitle}"… ${active.pct}%`

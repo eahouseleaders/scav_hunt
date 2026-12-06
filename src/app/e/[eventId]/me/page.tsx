@@ -1,5 +1,6 @@
 "use client";
 
+import { MegaphoneIcon } from "@/components/icons";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { SignOutButton } from "@clerk/nextjs";
@@ -51,7 +52,7 @@ export default function MePage() {
       </Card>
 
       <section>
-        <h2 className="mb-2 font-bold">📣 Host messages</h2>
+        <h2 className="mb-2 flex items-center gap-2 font-bold"><MegaphoneIcon className="h-5 w-5 text-brand-600" /> Host messages</h2>
         <BroadcastList broadcasts={broadcasts} />
       </section>
 

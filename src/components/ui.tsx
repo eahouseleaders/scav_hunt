@@ -1,5 +1,6 @@
 "use client";
 
+import { XIcon } from "./icons";
 import Link from "next/link";
 import { useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes } from "react";
 
@@ -30,7 +31,7 @@ export function Button({
       {...rest}
       disabled={rest.disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-none px-4 py-3 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed",
+        "inline-flex items-center justify-center gap-2 rounded-md px-4 py-3 text-base font-bold transition active:scale-[0.98] disabled:cursor-not-allowed",
         variants[variant],
         className,
       )}
@@ -56,7 +57,7 @@ export function LinkButton({
     <Link
       href={href}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-none px-4 py-3 text-base font-bold transition",
+        "inline-flex items-center justify-center gap-2 rounded-md px-4 py-3 text-base font-bold transition",
         variants[variant],
         className,
       )}
@@ -71,7 +72,7 @@ export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputEleme
     <input
       {...rest}
       className={cx(
-        "w-full rounded-none border border-zinc-400 bg-white px-4 py-3 text-base outline-none focus:border-navy focus:ring-2 focus:ring-navy-100",
+        "w-full rounded-md border border-zinc-400 bg-white px-4 py-3 text-base outline-none focus:border-navy focus:ring-2 focus:ring-navy-100",
         className,
       )}
     />
@@ -83,7 +84,7 @@ export function Label({ children }: { children: React.ReactNode }) {
 }
 
 export function Card({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={cx("rounded-none border border-zinc-300 bg-white p-4", className)}>{children}</div>;
+  return <div className={cx("rounded-md border border-zinc-300 bg-white p-4", className)}>{children}</div>;
 }
 
 export function Badge({
@@ -100,7 +101,7 @@ export function Badge({
     amber: "bg-amber-100 text-amber-800",
     red: "bg-brand-600 text-white",
   };
-  return <span className={cx("rounded-none px-2 py-0.5 text-xs font-bold", tones[tone])}>{children}</span>;
+  return <span className={cx("rounded-md px-2 py-0.5 text-xs font-bold", tones[tone])}>{children}</span>;
 }
 
 export function Spinner({ className }: { className?: string }) {
@@ -131,7 +132,7 @@ export function Empty({ title, body }: { title: string; body?: string }) {
 }
 
 export function ErrorBox({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-none border-l-4 border-brand-600 bg-brand-50 p-3 text-sm text-brand-900">{children}</div>;
+  return <div className="rounded-md border-l-4 border-brand-600 bg-brand-50 p-3 text-sm text-brand-900">{children}</div>;
 }
 
 export function ProgressBar({ value, label }: { value: number; label?: string }) {
@@ -143,7 +144,7 @@ export function ProgressBar({ value, label }: { value: number; label?: string })
           <span>{Math.round(value)}%</span>
         </div>
       )}
-      <div className="h-2 w-full overflow-hidden rounded-none bg-zinc-200">
+      <div className="h-2 w-full overflow-hidden rounded-md bg-zinc-200">
         <div className="h-full bg-brand-600 transition-all" style={{ width: `${value}%` }} />
       </div>
     </div>
@@ -162,7 +163,7 @@ export function Toast({ message, tone = "zinc" }: { message: string | null; tone
   const tones = { zinc: "bg-navy text-white", green: "bg-green-700 text-white", red: "bg-brand-600 text-white" };
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
-      <div className={cx("rounded-none px-5 py-2.5 text-sm font-bold shadow-lg", tones[tone])}>{message}</div>
+      <div className={cx("rounded-md px-5 py-2.5 text-sm font-bold shadow-lg", tones[tone])}>{message}</div>
     </div>
   );
 }
@@ -183,13 +184,13 @@ export function Sheet({
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-navy/70 sm:items-center" onClick={onClose}>
       <div
-        className="max-h-[92vh] w-full overflow-y-auto rounded-none bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-lg"
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-lg bg-white sm:rounded-md p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="rounded-none p-2 text-zinc-500 hover:bg-zinc-100" aria-label="Close">
-            ✕
+          <button onClick={onClose} className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100" aria-label="Close">
+            <XIcon className="h-5 w-5" />
           </button>
         </div>
         {children}

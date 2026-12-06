@@ -42,3 +42,6 @@ next-env.d.ts
 !.env.example
 scripts/fixtures/*
 !scripts/fixtures/README.md
+
+.vercel
+.env*

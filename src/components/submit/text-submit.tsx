@@ -57,7 +57,7 @@ export function TextSubmit({ mission, onDone }: { mission: MissionRow; onDone: (
         Submit answer
       </Button>
       {feedback && (feedback.tone === "ok" ? (
-        <div className="rounded-none bg-green-50 p-3 text-center text-sm font-semibold text-green-700">{feedback.text}</div>
+        <div className="rounded-md bg-green-50 p-3 text-center text-sm font-semibold text-green-700">{feedback.text}</div>
       ) : (
         <ErrorBox>{feedback.text}</ErrorBox>
       ))}

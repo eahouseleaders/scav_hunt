@@ -23,6 +23,7 @@ export const metadata: Metadata = {
   title: APP_NAME,
   description: APP_TAGLINE,
   manifest: "/manifest.webmanifest",
+  icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, statusBarStyle: "default", title: APP_SHORT_NAME },
 };
 

@@ -7,7 +7,7 @@ import { mediaPath, thumbPath } from "@/lib/supabase/storage";
 import { compressPhoto, makeThumbnail } from "@/lib/media/photo";
 import { compressVideo, wrapRecordedClip, type CompressedVideo } from "@/lib/media/video";
 import { isRetryable, performUpload, queue, supported, type QueuedUpload } from "@/lib/media/queue";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, UserError } from "@/lib/format";
 import type { MissionRow } from "@/lib/types";
 
 export type SubmitStage = "idle" | "compressing" | "uploading" | "saving" | "done" | "queued" | "error";
@@ -46,7 +46,7 @@ export function useSubmitMedia(mission: MissionRow) {
       let item: QueuedUpload | null = null;
       try {
         if (mySubmissionByMission.has(mission.id)) {
-          throw new Error("Your team already completed this one. See it in the feed!");
+          throw new UserError("Your team already completed this one. See it in the feed!");
         }
 
         setState({ stage: "compressing", progress: 0, error: null });

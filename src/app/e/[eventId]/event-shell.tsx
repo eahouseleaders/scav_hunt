@@ -22,6 +22,7 @@ import { UploadQueueBanner, useUploadQueue } from "@/components/upload-queue";
 import { BroadcastBanner } from "@/components/broadcasts";
 import { Loading, LinkButton, TeamDot } from "@/components/ui";
 import { EALogo } from "@/components/brand";
+import { ClockIcon } from "@/components/icons";
 import { APP_NAME } from "@/lib/brand";
 import type { SubmissionRow } from "@/lib/types";
 
@@ -95,7 +96,14 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
         ? { tone: "bg-amber-600", text: `Starts in ${countdown(e.starts_at, now)}` }
         : { tone: "bg-amber-600", text: "The hunt isn't open yet." }
     : e.ends_at
-      ? { tone: "bg-navy", text: `⏱ ${countdown(e.ends_at, now)} left` }
+      ? {
+          tone: "bg-navy",
+          text: (
+            <span className="inline-flex items-center gap-1.5">
+              <ClockIcon className="h-4 w-4" /> {countdown(e.ends_at, now)} left
+            </span>
+          ),
+        }
       : null;
 
   return (

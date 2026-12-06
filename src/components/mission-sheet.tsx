@@ -52,7 +52,7 @@ export function MissionSheet({
             <SubmissionCard submission={mine} mission={mission} team={team} onOpen={viewer.open} />
           </div>
         ) : !canSubmit ? (
-          <p className="rounded-none bg-zinc-100 p-3 text-center text-sm text-zinc-600">Submissions are closed right now.</p>
+          <p className="rounded-md bg-zinc-100 p-3 text-center text-sm text-zinc-600">Submissions are closed right now.</p>
         ) : mission.type === "photo" ? (
           <PhotoSubmit mission={mission} onDone={done} />
         ) : mission.type === "video" ? (

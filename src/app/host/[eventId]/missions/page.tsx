@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useHost } from "@/components/host-context";
-import { errorMessage } from "@/lib/format";
+import { errorMessage, UserError } from "@/lib/format";
 import type { MissionRow, MissionType } from "@/lib/types";
 import { Badge, Button, Card, ErrorBox, Input, Label, Sheet, cx } from "@/components/ui";
 
@@ -179,7 +179,7 @@ function MissionEditor({
       }
       if (d.type === "text") {
         const answers = d.answers.split("\n").map((a) => a.trim()).filter(Boolean);
-        if (answers.length === 0) throw new Error("Add at least one accepted answer");
+        if (answers.length === 0) throw new UserError("Add at least one accepted answer");
         const { error } = await identity.supabase.from("mission_answers").upsert({ mission_id: id, answers });
         if (error) throw error;
       }
@@ -204,7 +204,7 @@ function MissionEditor({
             value={d.description}
             onChange={(e) => set("description", e.target.value)}
             rows={3}
-            className="w-full rounded-none border border-zinc-300 px-4 py-3 outline-none focus:border-navy"
+            className="w-full rounded-md border border-zinc-300 px-4 py-3 outline-none focus:border-navy"
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -216,7 +216,7 @@ function MissionEditor({
                   type="button"
                   key={t}
                   onClick={() => set("type", t)}
-                  className={cx("flex-1 rounded-none py-2 text-sm font-semibold", d.type === t ? "bg-brand-600 text-white" : "bg-zinc-100")}
+                  className={cx("flex-1 rounded-md py-2 text-sm font-semibold", d.type === t ? "bg-brand-600 text-white" : "bg-zinc-100")}
                 >
                   {t}
                 </button>
@@ -236,7 +236,7 @@ function MissionEditor({
               value={d.answers}
               onChange={(e) => set("answers", e.target.value)}
               rows={3}
-              className="w-full rounded-none border border-zinc-300 px-4 py-3 font-mono text-sm outline-none focus:border-navy"
+              className="w-full rounded-md border border-zinc-300 px-4 py-3 font-mono text-sm outline-none focus:border-navy"
             />
           </div>
         )}

@@ -1,4 +1,5 @@
 import imageCompression from "browser-image-compression";
+import { UserError } from "@/lib/format";
 
 // Limits from docs/… → Media limits and compression.
 export const PHOTO_MAX_EDGE = 1600;
@@ -45,7 +46,7 @@ export async function compressPhoto(
   onProgress?.(100);
 
   if (full.size > PHOTO_HARD_LIMIT_BYTES) {
-    throw new Error("That photo is still too large after compression. Try a different one.");
+    throw new UserError("That photo is still too large after compression. Try a different one.");
   }
 
   const { width, height } = await imageSize(full);

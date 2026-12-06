@@ -34,9 +34,40 @@ export function isUniqueViolation(err: unknown): boolean {
   return typeof err === "object" && err !== null && (err as { code?: string }).code === "23505";
 }
 
-export function errorMessage(err: unknown, fallback = "Something went wrong"): string {
-  if (err instanceof Error) return err.message;
-  if (typeof err === "object" && err && "message" in err) return String((err as { message: unknown }).message);
+export const SUPPORT_LINE = "Please contact your house leader to resolve the issue.";
+const GENERIC = `Something went wrong. ${SUPPORT_LINE}`;
+
+/** Errors we raise on purpose with text that is safe to show to a player. */
+export class UserError extends Error {}
+
+/** Database messages (from `raise exception` in our SQL functions) that are safe to show. */
+const DB_FRIENDLY: Record<string, string> = {
+  "Not signed in": "You're not signed in. Go back to the join page and try again.",
+  "Team not found or event has ended": "That team isn't available any more. Ask your house leader.",
+  "The event is not open": "The hunt isn't open for submissions right now.",
+  "Mission not released yet": "That mission isn't open yet.",
+  "Mission is locked": "That mission is still locked for your team.",
+  "Not a player in this event": "You're not in this hunt. Join with the event code first.",
+  "Hosts only": "Only hosts can do that.",
+  "Team password must be at least 4 characters": "Team password must be at least 4 characters.",
+  "Add at least one accepted answer": "Add at least one accepted answer.",
+};
+
+/**
+ * Text that is safe to put in front of a player. Anything technical (Supabase,
+ * network, Postgres) is logged to the console and replaced by a friendly line
+ * that points them at their house leader.
+ */
+export function errorMessage(err: unknown, fallback = GENERIC): string {
+  if (err instanceof UserError) return err.message;
+  const raw =
+    err instanceof Error
+      ? err.message
+      : typeof err === "object" && err && "message" in err
+        ? String((err as { message: unknown }).message)
+        : "";
+  for (const key of Object.keys(DB_FRIENDLY)) if (raw.includes(key)) return DB_FRIENDLY[key];
+  if (typeof console !== "undefined") console.error("[scav] error:", err);
   return fallback;
 }
 

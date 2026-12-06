@@ -60,7 +60,7 @@ export default function HostPlayers() {
                     <select
                       value={p.team_id}
                       onChange={(e) => patch(p, { team_id: e.target.value })}
-                      className="rounded-none border border-zinc-300 px-2 py-1.5 text-sm"
+                      className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm"
                     >
                       {teams.map((t) => (
                         <option key={t.id} value={t.id}>{t.name}</option>

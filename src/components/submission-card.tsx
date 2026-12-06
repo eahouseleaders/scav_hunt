@@ -29,7 +29,7 @@ export function SubmissionCard({
   children?: React.ReactNode;
 }) {
   return (
-    <article className={cx("overflow-hidden rounded-none bg-white shadow-sm ring-1", highlight ? "ring-brand-300" : "ring-zinc-300")}>
+    <article className={cx("overflow-hidden rounded-md bg-white shadow-sm ring-1", highlight ? "ring-brand-300" : "ring-zinc-300")}>
       <header className="flex items-center gap-2 px-3 py-2">
         {team && <TeamDot colour={team.colour} />}
         <span className="truncate text-sm font-semibold">{team?.name ?? "Team"}</span>
