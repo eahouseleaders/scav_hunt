@@ -14,6 +14,8 @@ type Draft = {
   capture_only: boolean;
   needs_approval: boolean;
   release_at: string;
+  unlock_after_mission_id: string;
+  unlock_at_points: string;
   answers: string;
 };
 
@@ -25,6 +27,8 @@ const blank: Draft = {
   capture_only: false,
   needs_approval: false,
   release_at: "",
+  unlock_after_mission_id: "",
+  unlock_at_points: "",
   answers: "",
 };
 
@@ -81,6 +85,7 @@ export default function HostMissions() {
                   {m.needs_approval && <Badge tone="amber">review</Badge>}
                   {m.capture_only && <Badge>camera only</Badge>}
                   {m.release_at && new Date(m.release_at) > new Date() && <Badge tone="zinc">scheduled</Badge>}
+                  {(m.unlock_after_mission_id || m.unlock_at_points != null) && <Badge tone="zinc">🔒 unlockable</Badge>}
                   <Badge tone="green">{countFor(m.id)} done</Badge>
                 </div>
               </div>
@@ -120,7 +125,7 @@ function MissionEditor({
   nextSort: number;
   eventId: string;
 }) {
-  const { identity } = useHost();
+  const { identity, missions } = useHost();
   const [d, setD] = useState<Draft>(blank);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,6 +144,8 @@ function MissionEditor({
         capture_only: mission.capture_only,
         needs_approval: mission.needs_approval,
         release_at: mission.release_at ? mission.release_at.slice(0, 16) : "",
+        unlock_after_mission_id: mission.unlock_after_mission_id ?? "",
+        unlock_at_points: mission.unlock_at_points != null ? String(mission.unlock_at_points) : "",
         answers: (data?.answers ?? []).join("\n"),
       });
     })();
@@ -163,6 +170,8 @@ function MissionEditor({
         capture_only: d.type === "text" ? false : d.capture_only,
         needs_approval: d.needs_approval,
         release_at: d.release_at ? new Date(d.release_at).toISOString() : null,
+        unlock_after_mission_id: d.unlock_after_mission_id || null,
+        unlock_at_points: d.unlock_at_points.trim() ? Number(d.unlock_at_points) : null,
       };
       let id = mission?.id;
       if (id) {
@@ -253,6 +262,25 @@ function MissionEditor({
         <div>
           <Label>Release at (optional: hidden from players until then)</Label>
           <Input type="datetime-local" value={d.release_at} onChange={(e) => set("release_at", e.target.value)} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <Label>Unlocks after mission (optional)</Label>
+            <select
+              value={d.unlock_after_mission_id}
+              onChange={(e) => set("unlock_after_mission_id", e.target.value)}
+              className="w-full border border-zinc-300 px-3 py-3 text-sm"
+            >
+              <option value="">— none —</option>
+              {missions.filter((x) => x.id !== mission?.id).map((x) => (
+                <option key={x.id} value={x.id}>{x.title}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <Label>Unlocks at team points (optional)</Label>
+            <Input type="number" min={0} step={10} value={d.unlock_at_points} onChange={(e) => set("unlock_at_points", e.target.value)} placeholder="e.g. 500" />
+          </div>
         </div>
         {error && <ErrorBox>{error}</ErrorBox>}
         <Button type="submit" className="w-full" loading={busy}>Save</Button>

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Loading } from "@/components/ui";
+import { PlayerSkeleton } from "@/components/skeletons";
 import { EventShell } from "./event-shell";
 
 type Params = Promise<{ eventId: string }>;
@@ -8,7 +8,7 @@ export default function EventLayout({ params, children }: { params: Params; chil
   // The whole route is runtime data (params + the player's own session),
   // so everything streams in under one Suspense boundary.
   return (
-    <Suspense fallback={<Loading label="Loading your hunt…" />}>
+    <Suspense fallback={<PlayerSkeleton />}>
       <Resolved params={params}>{children}</Resolved>
     </Suspense>
   );

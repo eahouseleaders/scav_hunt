@@ -16,10 +16,12 @@ export function MissionSheet({
   mission,
   onClose,
   canSubmit,
+  lockedReason,
 }: {
   mission: MissionRow | null;
   onClose: () => void;
   canSubmit: boolean;
+  lockedReason?: string | null;
 }) {
   const { mySubmissionByMission, team } = useEventContext();
   const viewer = useViewer();
@@ -51,6 +53,8 @@ export function MissionSheet({
             <p className="text-sm font-semibold text-green-700">Your team completed this mission.</p>
             <SubmissionCard submission={mine} mission={mission} team={team} onOpen={viewer.open} />
           </div>
+        ) : lockedReason ? (
+          <p className="bg-zinc-100 p-3 text-center text-sm text-zinc-600">🔒 {lockedReason}</p>
         ) : !canSubmit ? (
           <p className="rounded-md bg-zinc-100 p-3 text-center text-sm text-zinc-600">Submissions are closed right now.</p>
         ) : mission.type === "photo" ? (

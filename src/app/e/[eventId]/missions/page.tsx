@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useEventContext } from "@/components/event-context";
+import { useEventContext, useLeaderboard } from "@/components/event-context";
 import { MissionSheet } from "@/components/mission-sheet";
 import { Badge, Empty, cx } from "@/components/ui";
 import type { MissionRow } from "@/lib/types";
@@ -15,7 +15,18 @@ const typeIcon: Record<MissionRow["type"], React.ComponentType<{ className?: str
 };
 
 export default function MissionsPage() {
-  const { missions, mySubmissionByMission, isOpen } = useEventContext();
+  const { event, team, missions, mySubmissionByMission, isOpen } = useEventContext();
+  const lb = useLeaderboard(event.id);
+  const myTotal = lb.data?.find((r) => r.team_id === team.id)?.total ?? 0;
+  const titleOf = (id: string) => missions.find((m) => m.id === id)?.title ?? "another mission";
+  /** Why a mission is locked for this team, or null when it's open. Mirrors mission_unlocked() in SQL. */
+  const lockedReason = (m: MissionRow): string | null => {
+    if (m.unlock_after_mission_id && !mySubmissionByMission.has(m.unlock_after_mission_id)) {
+      return `Complete "${titleOf(m.unlock_after_mission_id)}" first`;
+    }
+    if (m.unlock_at_points != null && myTotal < m.unlock_at_points) return `Reach ${m.unlock_at_points} pts to unlock`;
+    return null;
+  };
   const [tab, setTab] = useState<"remaining" | "completed">("remaining");
   const [open, setOpen] = useState<MissionRow | null>(null);
 
@@ -59,11 +70,12 @@ export default function MissionsPage() {
           body={tab === "remaining" ? "Your team has completed every mission." : "Complete a mission and it shows up here."}
         />
       ) : (
-        <ul className="space-y-2 p-4">
+        <ul className="grid gap-2 p-4 md:grid-cols-2">
           {list.map((m) => {
             const s = mySubmissionByMission.get(m.id);
+            const locked = s ? null : lockedReason(m);
             return (
-              <li key={m.id}>
+              <li key={m.id} className={locked ? "opacity-70" : undefined}>
                 <button
                   onClick={() => setOpen(m)}
                   className="flex w-full items-center gap-3 rounded-md bg-white p-4 text-left shadow-sm ring-1 ring-zinc-300 active:bg-zinc-50"
@@ -74,10 +86,11 @@ export default function MissionsPage() {
                     <span className="block truncate text-sm text-zinc-500">{m.description}</span>
                   </span>
                   <span className="flex flex-col items-end gap-1">
-                    <Badge tone={s ? (s.status === "approved" ? "green" : "amber") : "brand"}>
+                    <Badge tone={s ? (s.status === "approved" ? "green" : "amber") : locked ? "zinc" : "brand"}>
                       {s ? (s.status === "approved" ? `+${s.points_awarded}` : "Pending") : `${m.points} pts`}
                     </Badge>
-                    {m.needs_approval && !s && <span className="text-[10px] text-zinc-400">host reviews</span>}
+                    {locked && <span className="text-[10px] text-zinc-500">🔒 {locked}</span>}
+                    {m.needs_approval && !s && !locked && <span className="text-[10px] text-zinc-400">host reviews</span>}
                   </span>
                 </button>
               </li>
@@ -86,7 +99,7 @@ export default function MissionsPage() {
         </ul>
       )}
 
-      <MissionSheet mission={open} onClose={() => setOpen(null)} canSubmit={isOpen} />
+      <MissionSheet mission={open} onClose={() => setOpen(null)} canSubmit={isOpen} lockedReason={open ? lockedReason(open) : null} />
     </main>
   );
 }

@@ -111,6 +111,22 @@ export interface BroadcastRow {
   created_at: string;
 }
 
+export interface LikeRow {
+  submission_id: string;
+  event_id: string;
+  user_id: string;
+  created_at: string;
+}
+
+export interface CommentRow {
+  id: string;
+  submission_id: string;
+  event_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+}
+
 /** Shape returned by find_event_by_code(). */
 export interface PublicEvent {
   id: string;

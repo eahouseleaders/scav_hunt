@@ -7,7 +7,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/supabase/client";
 import { useMyEvents } from "@/components/host-context";
 import { errorMessage, randomJoinCode } from "@/lib/format";
-import { Badge, Button, Card, ErrorBox, Input, Label, Loading } from "@/components/ui";
+import { Badge, Button, Card, ErrorBox, Input, Label } from "@/components/ui";
+import { HostHomeSkeleton } from "@/components/skeletons";
 
 export default function HostHome() {
   const identity = useIdentity();
@@ -38,7 +39,7 @@ export default function HostHome() {
     }
   }
 
-  if (identity.kind === "loading" || events.isPending) return <Loading />;
+  if (identity.kind === "loading" || events.isPending) return <HostHomeSkeleton />;
 
   return (
     <main className="grid gap-6 p-4 md:grid-cols-[1fr_320px]">

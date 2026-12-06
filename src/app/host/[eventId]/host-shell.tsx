@@ -14,7 +14,8 @@ import {
   keys,
 } from "@/components/event-context";
 import { HostProvider, useIsHost } from "@/components/host-context";
-import { Badge, Loading, cx } from "@/components/ui";
+import { Badge, cx } from "@/components/ui";
+import { HostSkeleton } from "@/components/skeletons";
 
 const nav = [
   { slug: "", label: "Settings" },
@@ -39,11 +40,11 @@ export function HostShell({ eventId, children }: { eventId: string; children: Re
   const players = usePlayers(eventId);
   useEventRealtime(eventId, identity);
 
-  if (identity.kind === "loading" || role.isPending) return <Loading />;
+  if (identity.kind === "loading" || role.isPending) return <HostSkeleton />;
   if (identity.kind !== "clerk" || !role.data) {
     return <p className="p-6 text-center text-zinc-600">You aren&apos;t a host of this event.</p>;
   }
-  if (!event.data || !teams.data || !missions.data || !submissions.data || !players.data) return <Loading />;
+  if (!event.data || !teams.data || !missions.data || !submissions.data || !players.data) return <HostSkeleton />;
 
   const pending = submissions.data.filter((s) => s.status === "pending").length;
   const refresh = () => {

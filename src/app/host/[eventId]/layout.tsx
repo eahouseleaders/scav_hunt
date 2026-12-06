@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { Loading } from "@/components/ui";
+import { HostSkeleton } from "@/components/skeletons";
 import { HostShell } from "./host-shell";
 
 type Params = Promise<{ eventId: string }>;
 
 export default function HostEventLayout({ params, children }: { params: Params; children: React.ReactNode }) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<HostSkeleton />}>
       <Resolved params={params}>{children}</Resolved>
     </Suspense>
   );

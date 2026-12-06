@@ -6,6 +6,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { useIdentity, type Identity } from "@/lib/supabase/client";
 import type {
   BroadcastRow,
+  CommentRow,
+  LikeRow,
   EventRow,
   LeaderboardRow,
   MissionRow,
@@ -25,6 +27,8 @@ export const keys = {
   leaderboard: (id: string) => ["leaderboard", id] as const,
   players: (id: string) => ["players", id] as const,
   broadcasts: (id: string) => ["broadcasts", id] as const,
+  likes: (id: string) => ["likes", id] as const,
+  comments: (id: string) => ["comments", id] as const,
 };
 
 export function useEvent(eventId: string) {
@@ -162,6 +166,39 @@ export function useBroadcasts(eventId: string) {
   });
 }
 
+export function useLikes(eventId: string) {
+  const supabase = useSupabaseReady();
+  return useQuery({
+    queryKey: keys.likes(eventId),
+    enabled: !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!.from("likes").select("*").eq("event_id", eventId).limit(5000);
+      if (error) throw error;
+      return data as LikeRow[];
+    },
+    refetchInterval: 30_000,
+  });
+}
+
+export function useComments(eventId: string) {
+  const supabase = useSupabaseReady();
+  return useQuery({
+    queryKey: keys.comments(eventId),
+    enabled: !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!
+        .from("comments")
+        .select("*")
+        .eq("event_id", eventId)
+        .order("created_at")
+        .limit(5000);
+      if (error) throw error;
+      return data as CommentRow[];
+    },
+    refetchInterval: 30_000,
+  });
+}
+
 function useSupabaseReady(): SupabaseClient | null {
   const id = useIdentity();
   return id.kind === "loading" || id.kind === "none" ? null : id.supabase;
@@ -206,6 +243,16 @@ export function useEventRealtime(eventId: string, identity: Identity) {
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "likes", filter: `event_id=eq.${eventId}` },
+        () => qc.invalidateQueries({ queryKey: keys.likes(eventId) }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "comments", filter: `event_id=eq.${eventId}` },
+        () => qc.invalidateQueries({ queryKey: keys.comments(eventId) }),
+      )
+      .on(
+        "postgres_changes",
         { event: "INSERT", schema: "public", table: "broadcasts", filter: `event_id=eq.${eventId}` },
         () => qc.invalidateQueries({ queryKey: keys.broadcasts(eventId) }),
       )
@@ -240,6 +287,10 @@ export interface EventContextValue {
   missions: MissionRow[];
   submissions: SubmissionRow[];
   broadcasts: BroadcastRow[];
+  likes: LikeRow[];
+  comments: CommentRow[];
+  /** Everyone in the event, for names on comments. */
+  players: PlayerRow[];
   /** Live (non-rejected) submission by this player's team, per mission. */
   mySubmissionByMission: Map<string, SubmissionRow>;
   /** Is the event open for submissions right now? */

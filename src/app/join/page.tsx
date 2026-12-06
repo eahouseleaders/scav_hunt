@@ -7,7 +7,8 @@ import { useIdentity, getGuestSupabase } from "@/lib/supabase/client";
 import { getSavedDisplayName, setLastEventId, setSavedDisplayName } from "@/lib/session";
 import { errorMessage } from "@/lib/format";
 import type { JoinResult, PublicEvent } from "@/lib/types";
-import { Button, Card, ErrorBox, Input, Label, Loading, TeamDot, cx } from "@/components/ui";
+import { Button, Card, ErrorBox, Input, Label, TeamDot, cx } from "@/components/ui";
+import { JoinSkeleton } from "@/components/skeletons";
 import { BrandBar, Hero } from "@/components/brand";
 
 /**
@@ -16,7 +17,7 @@ import { BrandBar, Hero } from "@/components/brand";
  */
 export default function JoinPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<JoinSkeleton />}>
       <Join />
     </Suspense>
   );
@@ -140,7 +141,7 @@ function Join() {
   }
 
   // Step 2: identity
-  if (identity.kind === "loading") return <Loading />;
+  if (identity.kind === "loading") return <JoinSkeleton />;
   if (identity.kind === "none") {
     return (
       <Shell title={event.name} subtitle="How do you want to play?">

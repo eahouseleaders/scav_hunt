@@ -1,5 +1,5 @@
-import { Loading } from "@/components/ui";
+import { ListSkeleton } from "@/components/skeletons";
 
 export default function HostLoading() {
-  return <Loading />;
+  return <ListSkeleton rows={4} />;
 }

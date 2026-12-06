@@ -1,7 +1,8 @@
 "use client";
 
 import { useEventContext, useLeaderboard } from "@/components/event-context";
-import { Loading, TeamDot, cx } from "@/components/ui";
+import { TeamDot, cx } from "@/components/ui";
+import { ListSkeleton } from "@/components/skeletons";
 import { PointsChart } from "@/components/points-chart";
 
 const medals = ["🥇", "🥈", "🥉"];
@@ -9,12 +10,12 @@ const medals = ["🥇", "🥈", "🥉"];
 export default function LeaderboardPage() {
   const { event, team, missions, teams, submissions } = useEventContext();
   const lb = useLeaderboard(event.id);
-  if (!lb.data) return <Loading />;
+  if (!lb.data) return <ListSkeleton rows={4} label="Loading leaderboard…" />;
 
   const max = Math.max(1, ...lb.data.map((r) => r.total));
 
   return (
-    <main className="flex flex-1 flex-col p-4">
+    <main className="flex flex-1 flex-col p-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
       <ol className="space-y-2">
         {lb.data.map((r, i) => (
           <li
@@ -44,9 +45,11 @@ export default function LeaderboardPage() {
           </li>
         ))}
       </ol>
-      <p className="mt-4 text-center text-xs text-zinc-400">Ties go to the team that got there first.</p>
-      <div className="mt-4">
-        <PointsChart eventId={event.id} teams={teams} submissions={submissions} startAt={event.starts_at} />
+      <div className="lg:mt-0">
+        <p className="mt-4 text-center text-xs text-zinc-400 lg:mt-0 lg:mb-3">Ties go to the team that got there first.</p>
+        <div className="mt-4 lg:mt-0">
+          <PointsChart eventId={event.id} teams={teams} submissions={submissions} startAt={event.starts_at} />
+        </div>
       </div>
     </main>
   );

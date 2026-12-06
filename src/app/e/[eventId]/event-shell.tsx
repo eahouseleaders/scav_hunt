@@ -9,6 +9,9 @@ import {
   EventProvider,
   eventIsOpen,
   useBroadcasts,
+  useComments,
+  useLikes,
+  usePlayers,
   useEvent,
   useEventRealtime,
   useMissions,
@@ -20,7 +23,8 @@ import {
 import { TabBar } from "@/components/tab-bar";
 import { UploadQueueBanner, useUploadQueue } from "@/components/upload-queue";
 import { BroadcastBanner } from "@/components/broadcasts";
-import { Loading, LinkButton, TeamDot } from "@/components/ui";
+import { LinkButton, TeamDot } from "@/components/ui";
+import { PlayerSkeleton } from "@/components/skeletons";
 import { EALogo } from "@/components/brand";
 import { ClockIcon } from "@/components/icons";
 import { APP_NAME } from "@/lib/brand";
@@ -36,6 +40,9 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
   const missions = useMissions(eventId);
   const submissions = useSubmissions(eventId);
   const broadcasts = useBroadcasts(eventId);
+  const likes = useLikes(eventId);
+  const comments = useComments(eventId);
+  const players = usePlayers(eventId);
   useEventRealtime(eventId, identity);
   const uploads = useUploadQueue(eventId, identity);
 
@@ -73,10 +80,13 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
       missions: missions.data,
       submissions: submissions.data,
       broadcasts: broadcasts.data ?? [],
+      likes: likes.data ?? [],
+      comments: comments.data ?? [],
+      players: players.data ?? [],
       mySubmissionByMission: mine,
       isOpen: eventIsOpen(event.data, now),
     };
-  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, broadcasts.data, now]);
+  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, broadcasts.data, likes.data, comments.data, players.data, now]);
 
   if (event.isSuccess && event.data === null) {
     return (
@@ -86,7 +96,7 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
       </main>
     );
   }
-  if (!value) return <Loading label="Loading your hunt…" />;
+  if (!value) return <PlayerSkeleton />;
 
   const { event: e } = value;
   const banner = !value.isOpen
