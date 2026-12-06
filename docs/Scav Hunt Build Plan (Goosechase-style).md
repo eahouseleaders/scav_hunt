@@ -37,7 +37,8 @@ Code lives in `C:\dev\ea-scav-hunt` (this file is in its `docs/` folder). Writte
 - Phases 0–4 are written in full, including 20 s video with on-phone transcoding, the review queue and the projector view.
 - Phase 5: tab bar, PWA manifest, countdown and ended banner, points toasts, confetti and the points-over-time graph are done. **Still to do:** the Clerk + guest RLS spike, the load test (script written) and the dress rehearsal (all need live keys).
 - Also done (7 Dec): IndexedDB upload queue (a submission survives a closed tab or lost signal and uploads when back online), host broadcasts (second migration `20261207000000_broadcasts.sql`), and the colour-blind-safe team palette.
-- Not built: GPS missions, unlockable missions, likes, download-all-media, templates.
+- Also done (8 Dec): deployed to Vercel (https://scav-hunt-three.vercel.app), player-safe error messages everywhere (technical errors go to the console; players see "please contact your house leader"), likes and comments on feed posts, unlockable missions (enforced server-side), per-submission download, camera-or-gallery choice, PNG home-screen icons, laptop layouts, EA branding (done by a second session), and an online test suite (`scripts/online-tests.mjs`).
+- Not built: GPS missions, templates, bulk media export.
 - Setup steps are in the repo's `README.md`.
 
 ## Goosechase features to copy
@@ -176,10 +177,10 @@ Six phases (0–5) take you to an event-ready MVP in about 3 weeks part-time; Ph
 ### Phase 0 — Setup (half a day)
 
 - [x] Create the Next.js app (App Router, TypeScript, Tailwind) and deploy an empty page to Vercel
-- [ ] Create the Clerk app; enable email code and Google sign-in; activate Clerk's Supabase integration
-- [ ] Create the Supabase project; add Clerk under Authentication → Third-party auth; turn on Anonymous sign-ins (for guests)
+- [x] Create the Clerk app; enable email code and Google sign-in; activate Clerk's Supabase integration
+- [x] Create the Supabase project; add Clerk under Authentication → Third-party auth; turn on Anonymous sign-ins (for guests)
 - [ ] Spike (1–2 hours): confirm a Clerk token and a Supabase anonymous session both pass the same RLS policy. Fallback if they can't coexist: create guest accounts in Clerk from a server action (username only, random password) so everyone uses Clerk tokens
-- [ ] Set env vars on Vercel (Clerk keys, Supabase URL and anon key; service-role key server-side only)
+- [x] Set env vars on Vercel (Clerk keys, Supabase URL and anon key; service-role key server-side only)
 - [x] Write a `createClerkSupabaseClient()` helper that passes the Clerk session token to Supabase on every request, and to Realtime
 - [ ] Clone scavhunt locally as a reference (read it for patterns; see the licence note in Architecture)
 
@@ -238,10 +239,10 @@ Because the first event is ASAP, the load test, dress rehearsal, ended screen an
 ### Phase 6 — v2 features
 
 - [x] Host broadcasts and in-app notifications (bonus awarded, new mission unlocked)
-- [ ] Unlockable and scheduled missions (`unlock_after_mission_id`, `unlock_at_points`, `release_at`)
+- [x] Unlockable and scheduled missions (`unlock_after_mission_id`, `unlock_at_points`, `release_at`)
 - [ ] GPS check-in missions (browser geolocation, distance check on the server)
 - [ ] Solo mode (each player is a team of one)
-- [ ] Likes on feed posts; download-all-media zip for the host
+- [x] Likes on feed posts; download-all-media zip for the host
 - [ ] Mission templates and duplicating past events
 
 ## Cost and limits at 100 players

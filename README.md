@@ -30,6 +30,8 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 | `/host` | Host's events; create one |
 | `/host/[eventId]/…` | Settings, Missions, Teams, Review, Players, Projector, Upload test |
 | `src/lib/media/queue.ts` | IndexedDB queue: a submission survives a closed tab / lost signal and uploads when back online |
+| `scripts/online-tests.mjs` | End-to-end checks against the real project: guest auth, join, RLS, text answers, storage policies, likes, comments, unlocks, Realtime. `node --env-file=.env.local scripts/online-tests.mjs` |
+| `scripts/db-check.mjs` | Tables, bucket and seed sanity check |
 | `scripts/load-test.mjs` | 100 fake players hammering a **staging** project (service role; see the file header) |
 | `src/lib/media/` | Photo compression (1600 px JPEG), video transcoding (20 s, 720p H.264, Mediabunny/WebCodecs), uploads (TUS for video) |
 | `src/components/event-context.tsx` | Queries + Realtime subscription + 15 s polling fallback |
@@ -46,6 +48,10 @@ Security lives in Postgres: browsers talk to Supabase directly with their Clerk 
 | Hard limit | 3 MB | 10 MB (also enforced by the bucket) |
 
 Tune in `src/lib/media/photo.ts` and `video.ts`; check results on a real phone at `/host/[eventId]/upload-test`.
+
+## Deploy
+
+Production is on Vercel: `npx vercel --prod` from the repo (env vars are set in the project). Live URL: https://scav-hunt-three.vercel.app. In Vercel → Settings → Deployment Protection, **Vercel Authentication must be off** or players get redirected to a Vercel login.
 
 ## Event day
 
