@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useHost } from "@/components/host-context";
 import { useLeaderboard } from "@/components/event-context";
-import { errorMessage, randomJoinCode } from "@/lib/format";
+import { JOIN_CODE_LENGTH, errorMessage, randomJoinCode } from "@/lib/format";
 import { removeCover } from "@/lib/media/cover";
 import type { EventStatus } from "@/lib/types";
 import { Button, Card, ErrorBox, Input, Label, Toast } from "@/components/ui";
@@ -148,8 +148,8 @@ export default function HostSettings() {
             <Input value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
           <div>
-            <Label>Join code (4–12 letters/digits)</Label>
-            <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))} className="font-mono" required />
+            <Label>Join code (5 letters/digits)</Label>
+            <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, JOIN_CODE_LENGTH))} minLength={JOIN_CODE_LENGTH} maxLength={JOIN_CODE_LENGTH} className="font-mono" required />
           </div>
           <div>
             <Label>Starts at (optional)</Label>

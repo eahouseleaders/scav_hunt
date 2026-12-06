@@ -6,7 +6,7 @@
  *
  *   node --env-file=.env.local scripts/online-tests.mjs
  *
- * Needs: Anonymous sign-ins enabled; the seed event TEST2026 present.
+ * Needs: Anonymous sign-ins enabled; the seed event TST26 present.
  * Uses the service-role key only for setup/cleanup, never for the assertions.
  */
 import { createClient } from "@supabase/supabase-js";
@@ -29,8 +29,8 @@ const JPEG = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDB
 
 try {
   // ── setup ──────────────────────────────────────────────────────────
-  const { data: ev } = await admin.from("events").select("*").eq("join_code", "TEST2026").single();
-  if (!ev) throw new Error("Seed event TEST2026 missing: run supabase/seed.sql");
+  const { data: ev } = await admin.from("events").select("*").eq("join_code", "TST26").single();
+  if (!ev) throw new Error("Seed event TST26 missing: run supabase/seed.sql");
   const { data: teams } = await admin.from("teams").select("id,name").eq("event_id", ev.id).order("name");
   const red = teams.find((t) => t.name === "Red"), blue = teams.find((t) => t.name === "Blue");
   const { data: missions } = await admin.from("missions").select("*").eq("event_id", ev.id);

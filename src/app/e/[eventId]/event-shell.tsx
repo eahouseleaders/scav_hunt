@@ -11,6 +11,7 @@ import {
   useBroadcasts,
   useComments,
   useLikes,
+  useReactions,
   usePlayers,
   useEvent,
   useEventRealtime,
@@ -44,6 +45,7 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
   const broadcasts = useBroadcasts(eventId);
   const likes = useLikes(eventId);
   const comments = useComments(eventId);
+  const reactions = useReactions(eventId);
   const players = usePlayers(eventId);
   useEventRealtime(eventId, identity);
   const uploads = useUploadQueue(eventId, identity);
@@ -84,11 +86,12 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
       broadcasts: broadcasts.data ?? [],
       likes: likes.data ?? [],
       comments: comments.data ?? [],
+      reactions: reactions.data ?? [],
       players: players.data ?? [],
       mySubmissionByMission: mine,
       isOpen: eventIsOpen(event.data, now),
     };
-  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, broadcasts.data, likes.data, comments.data, players.data, now]);
+  }, [identity, event.data, player.data, teams.data, missions.data, submissions.data, broadcasts.data, likes.data, comments.data, reactions.data, players.data, now]);
 
   if (event.isSuccess && event.data === null) {
     return (

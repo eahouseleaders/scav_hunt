@@ -1,5 +1,5 @@
 // Clerk-path check, for the host to run on their own machine: signs a headless browser in as YOUR OWN
-// Clerk account (the non-guest "Victor" player of TEST2026) with a 10-minute Clerk sign-in token made
+// Clerk account (the non-guest "Victor" player of TST26) with a 10-minute Clerk sign-in token made
 // from CLERK_SECRET_KEY, checks the feed photos render, uploads a photo, checks it renders, then deletes
 // the test submission and revokes the browser session. Nothing is printed except pass/fail lines.
 // Usage: node --env-file=.env.local scripts/clerk-e2e.mjs [baseUrl]

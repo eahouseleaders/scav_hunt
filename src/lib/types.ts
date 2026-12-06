@@ -142,3 +142,15 @@ export interface PublicEvent {
 
 export type JoinResult = "joined" | "wrong_password" | "too_many_attempts";
 export type TextAnswerResult = "correct" | "pending" | "wrong" | "already_completed";
+
+/** Feed reactions. Keep in step with the check constraint on public.reactions. */
+export const REACTION_EMOJIS = ["😂", "😭", "🫠", "🔥", "💧", "🧠", "🧀", "🦆", "🐸", "🍝"] as const;
+export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
+
+export interface ReactionRow {
+  submission_id: string;
+  event_id: string;
+  user_id: string;
+  emoji: ReactionEmoji;
+  created_at: string;
+}

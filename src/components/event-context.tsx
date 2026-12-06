@@ -12,6 +12,7 @@ import type {
   LeaderboardRow,
   MissionRow,
   PlayerRow,
+  ReactionRow,
   SubmissionRow,
   TeamRow,
 } from "@/lib/types";
@@ -29,6 +30,7 @@ export const keys = {
   broadcasts: (id: string) => ["broadcasts", id] as const,
   likes: (id: string) => ["likes", id] as const,
   comments: (id: string) => ["comments", id] as const,
+  reactions: (id: string) => ["reactions", id] as const,
 };
 
 export function useEvent(eventId: string) {
@@ -202,6 +204,24 @@ export function useComments(eventId: string) {
   });
 }
 
+/** Emoji reactions. Empty (not an error) until the reactions migration has been run. */
+export function useReactions(eventId: string) {
+  const supabase = useSupabaseReady();
+  return useQuery({
+    queryKey: keys.reactions(eventId),
+    enabled: !!supabase,
+    queryFn: async () => {
+      const { data, error } = await supabase!.from("reactions").select("*").eq("event_id", eventId).limit(10000);
+      if (error) {
+        console.warn("[scav] reactions unavailable:", error.message);
+        return [] as ReactionRow[];
+      }
+      return data as ReactionRow[];
+    },
+    refetchInterval: 30_000,
+  });
+}
+
 function useSupabaseReady(): SupabaseClient | null {
   const id = useIdentity();
   return id.kind === "loading" || id.kind === "none" ? null : id.supabase;
@@ -256,6 +276,16 @@ export function useEventRealtime(eventId: string, identity: Identity) {
       )
       .on(
         "postgres_changes",
+        { event: "*", schema: "public", table: "reactions", filter: `event_id=eq.${eventId}` },
+        () => qc.invalidateQueries({ queryKey: keys.reactions(eventId) }),
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "players", filter: `event_id=eq.${eventId}` },
+        () => qc.invalidateQueries({ queryKey: keys.players(eventId) }),
+      )
+      .on(
+        "postgres_changes",
         { event: "INSERT", schema: "public", table: "broadcasts", filter: `event_id=eq.${eventId}` },
         () => qc.invalidateQueries({ queryKey: keys.broadcasts(eventId) }),
       )
@@ -292,6 +322,7 @@ export interface EventContextValue {
   broadcasts: BroadcastRow[];
   likes: LikeRow[];
   comments: CommentRow[];
+  reactions: ReactionRow[];
   /** Everyone in the event, for names on comments. */
   players: PlayerRow[];
   /** Live (non-rejected) submission by this player's team, per mission. */

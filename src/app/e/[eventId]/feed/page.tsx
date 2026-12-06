@@ -15,7 +15,7 @@ import type { SubmissionRow } from "@/lib/types";
 const PAGE = 24;
 
 export default function FeedPage() {
-  const { event, submissions, missions, teams, team, likes } = useEventContext();
+  const { event, submissions, missions, teams, team, likes, players } = useEventContext();
   const qc = useQueryClient();
   const [limit, setLimit] = useState(PAGE);
   const [view, setView] = useState<"list" | "grid">("list");
@@ -29,6 +29,7 @@ export default function FeedPage() {
   const { data: urls } = useSignedUrls(visible.map((s) => s.thumb_path));
   const missionById = useMemo(() => new Map(missions.map((m) => [m.id, m])), [missions]);
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
+  const playerById = useMemo(() => new Map(players.map((p) => [p.user_id, p])), [players]);
   const total = submissions.filter((s) => !s.hidden && s.status !== "rejected").length;
   const likeCount = useMemo(() => {
     const m = new Map<string, number>();
@@ -38,13 +39,14 @@ export default function FeedPage() {
 
   const refresh = () =>
     Promise.all(
-      [keys.submissions, keys.likes, keys.comments, keys.leaderboard].map((k) => qc.invalidateQueries({ queryKey: k(event.id) })),
+      [keys.submissions, keys.likes, keys.comments, keys.reactions, keys.leaderboard].map((k) => qc.invalidateQueries({ queryKey: k(event.id) })),
     );
 
   const common = (s: SubmissionRow) => ({
     submission: s,
     mission: missionById.get(s.mission_id),
     team: teamById.get(s.team_id),
+    author: playerById.get(s.user_id),
     urls,
     onOpen: viewer.open,
     highlight: s.team_id === team.id,

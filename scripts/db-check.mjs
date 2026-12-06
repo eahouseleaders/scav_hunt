@@ -8,6 +8,6 @@ try {
   }
   const { data: b, error: be } = await sb.storage.getBucket("submissions");
   console.log("bucket", be ? "ERROR " + be.message : JSON.stringify({ public: b.public, limit: b.file_size_limit, mime: b.allowed_mime_types }));
-  const { data: fn, error: fe } = await sb.rpc("find_event_by_code", { p_code: "TEST2026" });
+  const { data: fn, error: fe } = await sb.rpc("find_event_by_code", { p_code: "TST26" });
   console.log("find_event_by_code:", fe ? "ERROR " + fe.message : fn ? fn.name + " / " + fn.teams.length + " teams" : "null");
 } catch (e) { console.error("THREW:", e.message); }

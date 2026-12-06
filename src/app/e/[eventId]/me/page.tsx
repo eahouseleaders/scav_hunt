@@ -7,14 +7,15 @@ import { SignOutButton } from "@clerk/nextjs";
 import { useEventContext } from "@/components/event-context";
 import { MediaViewer, useViewer } from "@/components/media";
 import { SubmissionCard } from "@/components/submission-card";
-import { Button, Card, Empty, TeamDot } from "@/components/ui";
+import { Button, Card, Empty, LinkButton, TeamDot } from "@/components/ui";
 import { useSignedUrls } from "@/lib/supabase/storage";
 import { BroadcastList } from "@/components/broadcasts";
 import { getGuestSupabase } from "@/lib/supabase/client";
 import { setLastEventId } from "@/lib/session";
+import { AvatarPicker } from "@/components/avatar-picker";
 
 export default function MePage() {
-  const { identity, player, team, teams, submissions, missions, broadcasts } = useEventContext();
+  const { identity, event, player, team, teams, submissions, missions, broadcasts } = useEventContext();
   const router = useRouter();
   const viewer = useViewer();
 
@@ -24,31 +25,45 @@ export default function MePage() {
   const missionById = useMemo(() => new Map(missions.map((m) => [m.id, m])), [missions]);
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
 
-  async function leaveGuest() {
+  async function logOutGuest() {
+    if (
+      !confirm(
+        "Log out of this phone? You'll join again as a new guest, with the event code and a team password. To move team instead, use Change team.",
+      )
+    )
+      return;
     await getGuestSupabase().auth.signOut();
     setLastEventId(null);
-    router.replace("/");
+    router.replace("/join");
   }
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4">
-      <Card className="flex items-center gap-3">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-xl font-bold text-brand-700">
-          {player.display_name.slice(0, 1).toUpperCase()}
-        </div>
+      <Card className="space-y-3">
+        <div className="flex items-center gap-3">
+        <AvatarPicker />
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold">{player.display_name}</p>
           <p className="flex items-center gap-1.5 text-sm text-zinc-500">
             <TeamDot colour={team.colour} /> {team.name} · {player.is_guest ? "guest" : "signed in"}
           </p>
         </div>
-        {identity.kind === "clerk" ? (
-          <SignOutButton redirectUrl="/">
-            <Button variant="ghost" className="px-3 py-2 text-sm">Sign out</Button>
-          </SignOutButton>
-        ) : (
-          <Button variant="ghost" className="px-3 py-2 text-sm" onClick={leaveGuest}>Leave</Button>
-        )}
+        </div>
+        <div className="flex flex-wrap gap-2 border-t border-zinc-200 pt-3">
+          <LinkButton href={`/join?code=${encodeURIComponent(event.join_code)}&switch=1`} variant="secondary" className="px-3 py-2 text-sm">
+            Change team
+          </LinkButton>
+          <LinkButton href="/join?new=1" variant="ghost" className="px-3 py-2 text-sm">
+            Join another hunt
+          </LinkButton>
+          {identity.kind === "clerk" ? (
+            <SignOutButton redirectUrl="/">
+              <Button variant="ghost" className="ml-auto px-3 py-2 text-sm">Log out</Button>
+            </SignOutButton>
+          ) : (
+            <Button variant="ghost" className="ml-auto px-3 py-2 text-sm" onClick={logOutGuest}>Log out</Button>
+          )}
+        </div>
       </Card>
 
       <section>

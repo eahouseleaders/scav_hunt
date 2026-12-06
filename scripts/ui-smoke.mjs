@@ -1,10 +1,10 @@
-// Browser smoke test against a deployed site: joins the TEST2026 event as a guest in a headless
+// Browser smoke test against a deployed site: joins the TST26 event as a guest in a headless
 // phone and laptop browser, then checks that every player tab renders instead of sticking on
 // the loading skeleton. Usage: node scripts/ui-smoke.mjs [baseUrl] [eventCode] [teamName] [teamPassword]
 import { chromium, devices } from "playwright";
 
 const base = process.argv[2] ?? "https://scav-hunt-three.vercel.app";
-const code = process.argv[3] ?? "TEST2026";
+const code = process.argv[3] ?? "TST26";
 const teamName = process.argv[4] ?? "Red";
 const teamPassword = process.argv[5] ?? "red-test";
 

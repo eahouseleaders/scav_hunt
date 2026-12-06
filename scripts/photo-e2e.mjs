@@ -1,5 +1,5 @@
 // Real browser photo upload against the live site, then a check that the photo renders in the feed
-// and the viewer. Joins TEST2026 as a guest (team Red), uploads a generated JPEG to "Something orange",
+// and the viewer. Joins TST26 as a guest (team Red), uploads a generated JPEG to "Something orange",
 // and removes the submission, its files and the player row afterwards (needs the service-role key).
 // Usage: node --env-file=.env.local scripts/photo-e2e.mjs [baseUrl]
 import { chromium, devices } from "playwright";
@@ -20,7 +20,7 @@ page.on("requestfailed", (r) => net.push(`FAILED ${r.request?.().method?.() ?? "
 page.on("console", (m) => { if (m.type() === "error") net.push("console: " + m.text().slice(0, 200)); });
 
 try {
-  await page.goto(`${base}/join?code=TEST2026`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${base}/join?code=TST26`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: /continue as guest/i }).click();
   await page.getByPlaceholder("Shown on your submissions").fill("Photo E2E");
   await page.getByRole("button", { name: "Red", exact: true }).click();

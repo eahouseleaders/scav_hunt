@@ -21,3 +21,4 @@ export function getSavedDisplayName(): string {
 export function setSavedDisplayName(name: string) {
   localStorage.setItem(DISPLAY_NAME, name);
 }
+

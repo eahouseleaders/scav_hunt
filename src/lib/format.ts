@@ -51,6 +51,7 @@ const DB_FRIENDLY: Record<string, string> = {
   "Hosts only": "Only hosts can do that.",
   "Team password must be at least 4 characters": "Team password must be at least 4 characters.",
   "Add at least one accepted answer": "Add at least one accepted answer.",
+  "Invalid avatar": "That picture couldn't be saved. Try another one.",
 };
 
 /**
@@ -71,7 +72,10 @@ export function errorMessage(err: unknown, fallback = GENERIC): string {
   return fallback;
 }
 
-export function randomJoinCode(len = 6): string {
+/** Players type event codes into five boxes, so codes are always five characters. */
+export const JOIN_CODE_LENGTH = 5;
+
+export function randomJoinCode(len = JOIN_CODE_LENGTH): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
   const arr = new Uint8Array(len);
   crypto.getRandomValues(arr);

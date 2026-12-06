@@ -4,7 +4,7 @@
 --   values ('00000000-0000-0000-0000-000000000001', 'user_XXXXXXXX', 'owner');
 
 insert into public.events (id, name, join_code, status, created_by)
-values ('00000000-0000-0000-0000-000000000001', 'Test Hunt', 'TEST2026', 'live', 'seed');
+values ('00000000-0000-0000-0000-000000000001', 'Tests26', 'TST26', 'live', 'seed');
 
 -- Team passwords: red-test, blue-test, green-test
 insert into public.teams (event_id, name, colour, password_hash) values

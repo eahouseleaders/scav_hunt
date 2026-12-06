@@ -23,7 +23,6 @@ const nav = [
   { slug: "teams", label: "Teams" },
   { slug: "review", label: "Review" },
   { slug: "players", label: "Players" },
-  { slug: "screen", label: "Projector" },
   { slug: "upload-test", label: "Upload test" },
 ];
 
@@ -65,14 +64,14 @@ export function HostShell({ eventId, children }: { eventId: string; children: Re
         refresh,
       }}
     >
-      <div className="flex items-center gap-3 px-4 pt-4">
-        <h1 className="truncate text-xl font-black">{event.data.name}</h1>
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4">
+        <h1 className="min-w-0 truncate text-xl font-black">{event.data.name}</h1>
         <Badge tone={event.data.status === "live" ? "green" : event.data.status === "ended" ? "zinc" : "amber"}>
           {event.data.status}
         </Badge>
         <span className="font-mono text-sm text-zinc-500">{event.data.join_code}</span>
       </div>
-      <nav className="flex gap-1 overflow-x-auto px-4 pt-3">
+      <nav className="flex flex-wrap gap-1.5 px-4 pt-3">
         {nav.map((n) => {
           const href = `/host/${eventId}${n.slug ? `/${n.slug}` : ""}`;
           const active = n.slug ? path.startsWith(href) : path === href;

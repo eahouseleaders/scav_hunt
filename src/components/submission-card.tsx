@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { timeAgo, pts } from "@/lib/format";
-import type { MissionRow, SubmissionRow, TeamRow } from "@/lib/types";
+import type { MissionRow, PlayerRow, SubmissionRow, TeamRow } from "@/lib/types";
+import { Avatar } from "./avatar";
 import { SignedImage } from "./media";
 import { Badge, TeamDot, cx } from "./ui";
 import { CommentIcon, HeartIcon, PlayIcon } from "./icons";
@@ -17,6 +18,7 @@ export function SubmissionCard({
   submission: s,
   mission,
   team,
+  author,
   urls,
   onOpen,
   highlight,
@@ -26,6 +28,8 @@ export function SubmissionCard({
   submission: SubmissionRow;
   mission?: MissionRow;
   team?: TeamRow;
+  /** Who posted it; shows their picture and name in the header. */
+  author?: PlayerRow;
   urls?: Record<string, string>;
   onOpen?: (s: SubmissionRow) => void;
   highlight?: boolean;
@@ -57,9 +61,24 @@ export function SubmissionCard({
 
   return (
     <article className={cx("overflow-hidden rounded-md bg-white shadow-sm ring-1", highlight ? "ring-brand-300" : "ring-zinc-300")}>
-      <header className="flex items-center gap-2 px-3 py-2">
-        {team && <TeamDot colour={team.colour} />}
-        <span className="truncate text-sm font-semibold">{team?.name ?? "Team"}</span>
+      <header className="flex min-w-0 items-center gap-2 px-3 py-2">
+        {author ? (
+          <>
+            <Avatar player={author} className="h-8 w-8 text-sm" />
+            <span className="min-w-0 leading-tight">
+              <span className="block truncate text-sm font-semibold">{author.display_name}</span>
+              <span className="flex items-center gap-1 truncate text-xs text-zinc-500">
+                {team && <TeamDot colour={team.colour} />}
+                {team?.name ?? "Team"}
+              </span>
+            </span>
+          </>
+        ) : (
+          <>
+            {team && <TeamDot colour={team.colour} />}
+            <span className="truncate text-sm font-semibold">{team?.name ?? "Team"}</span>
+          </>
+        )}
         <span className="ml-auto shrink-0 text-xs text-zinc-400">{timeAgo(s.created_at)}</span>
       </header>
 

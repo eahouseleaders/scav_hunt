@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useHost } from "@/components/host-context";
+import { TeamFilter } from "@/components/team-filter";
 import { MediaViewer, useViewer } from "@/components/media";
 import { SubmissionCard } from "@/components/submission-card";
 import { useSignedUrls, removeFiles } from "@/lib/supabase/storage";
@@ -19,18 +20,23 @@ export default function HostReview() {
   const { identity, event, submissions, missions, teams, players, refresh } = useHost();
   const [filter, setFilter] = useState<Filter>("pending");
   const [mode, setMode] = useState<"queue" | "grid">("queue");
+  const [teamId, setTeamId] = useState<string | null>(null);
+  const forTeam = useMemo(
+    () => (teamId ? submissions.filter((s) => s.team_id === teamId) : submissions),
+    [submissions, teamId],
+  );
   const [error, setError] = useState<string | null>(null);
   const viewer = useViewer();
 
   const list = useMemo(() => {
     switch (filter) {
-      case "pending": return submissions.filter((s) => s.status === "pending");
-      case "approved": return submissions.filter((s) => s.status === "approved");
-      case "rejected": return submissions.filter((s) => s.status === "rejected");
-      case "hidden": return submissions.filter((s) => s.hidden);
-      default: return submissions;
+      case "pending": return forTeam.filter((s) => s.status === "pending");
+      case "approved": return forTeam.filter((s) => s.status === "approved");
+      case "rejected": return forTeam.filter((s) => s.status === "rejected");
+      case "hidden": return forTeam.filter((s) => s.hidden);
+      default: return forTeam;
     }
-  }, [submissions, filter]);
+  }, [forTeam, filter]);
 
   const { data: urls } = useSignedUrls(list.map((s) => s.thumb_path));
   const missionById = useMemo(() => new Map(missions.map((m) => [m.id, m])), [missions]);
@@ -70,15 +76,18 @@ export default function HostReview() {
   }
 
   const counts = {
-    pending: submissions.filter((s) => s.status === "pending").length,
-    all: submissions.length,
-    approved: submissions.filter((s) => s.status === "approved").length,
-    rejected: submissions.filter((s) => s.status === "rejected").length,
-    hidden: submissions.filter((s) => s.hidden).length,
+    pending: forTeam.filter((s) => s.status === "pending").length,
+    all: forTeam.length,
+    approved: forTeam.filter((s) => s.status === "approved").length,
+    rejected: forTeam.filter((s) => s.status === "rejected").length,
+    hidden: forTeam.filter((s) => s.hidden).length,
   };
 
   return (
     <main className="p-4">
+      <div className="mb-2">
+        <TeamFilter teams={teams} value={teamId} onChange={setTeamId} />
+      </div>
       <div className="mb-3 flex flex-wrap gap-1">
         {(Object.keys(counts) as Filter[]).map((f) => (
           <button
