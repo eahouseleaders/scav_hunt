@@ -1,6 +1,6 @@
-// Video round trip on a deployed site: joins TST26 as a guest with a fake camera, records a clip
-// in the app, then uploads a browser-made MP4 to a temporary video mission; checks both land in
-// the database. Cleans up its player, uploads and the temporary mission.
+// Video round trip on a deployed site: joins TST26 as a guest, submits a browser-made MP4 through
+// "Record with your camera" (which on a phone opens the camera app) and another through "Choose a
+// video", to a seeded and a temporary video mission; checks both land in the database. Cleans up its player, uploads and the temporary mission.
 //   node --env-file=.env.local scripts/video-e2e.mjs [baseUrl]
 // Needs Microsoft Edge (Playwright's "msedge" channel) and the service-role key for cleanup.
 import { chromium } from "playwright-core";
@@ -70,32 +70,32 @@ async function outcome(label, missionTitle) {
   }
 }
 
-// 1. Record in the app
-console.log("recorder mime:", await page.evaluate(() => ["video/mp4;codecs=avc1,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus"].find((c) => MediaRecorder.isTypeSupported(c))));
+// 1. "Record with your camera": the phone's camera app returns a file; here a browser-made MP4 stands in for it.
 console.log("webcodecs avc:", await page.evaluate(() => typeof VideoEncoder !== "undefined"));
-await openMission("Team chant");
-await page.getByRole("button", { name: /Record \(/ }).click();
-console.log("camera preview playing:", await page.evaluate(() => { const v = document.querySelector("video"); return !!v && !!v.srcObject && v.videoWidth; }));
-await page.getByRole("button", { name: "Record", exact: true }).click({ timeout: 15000 });
-await page.waitForTimeout(1000);
-const started = await page.getByRole("button", { name: "Stop" }).isVisible();
-console.log("recording started:", started);
-if (!started) { console.log("log so far: " + log.join(String.fromCharCode(10) + "  ")); await page.screenshot({ path: SCR + "video-norecord.png" }); }
-await page.getByRole("button", { name: "Stop" }).click({ timeout: 5000 }).catch(() => console.log("could not press Stop"));
-const rec = await outcome("record", "Team chant");
-await page.screenshot({ path: SCR + "video-record-end.png" });
-
-// 2. Choose a file (mp4 made in the browser)
-await page.goto(page.url().replace(/\/e\/([^/]+).*/, "/e/$1/missions"), { waitUntil: "load" });
-const b64 = await page.evaluate(async () => {
+const makeClip = (seconds) => page.evaluate(async (seconds) => {
   const c = document.createElement("canvas"); c.width = 640; c.height = 360; const g = c.getContext("2d");
   const s = c.captureStream(30); const mime = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4" : "video/webm";
   const r = new MediaRecorder(s, { mimeType: mime }); const parts = []; r.ondataavailable = (e) => parts.push(e.data);
   let f = 0; const iv = setInterval(() => { g.fillStyle = `hsl(${f++ * 6},80%,50%)`; g.fillRect(0, 0, 640, 360); g.fillStyle = "#fff"; g.font = "48px sans-serif"; g.fillText("frame " + f, 40, 180); }, 33);
-  r.start(); await new Promise((res) => setTimeout(res, 3000)); r.stop(); await new Promise((res) => (r.onstop = res)); clearInterval(iv);
+  r.start(); await new Promise((res) => setTimeout(res, seconds * 1000)); r.stop(); await new Promise((res) => (r.onstop = res)); clearInterval(iv);
   const blob = new Blob(parts, { type: mime }); const buf = new Uint8Array(await blob.arrayBuffer());
   let bin = ""; for (const x of buf) bin += String.fromCharCode(x); return { mime, data: btoa(bin) };
-});
+}, seconds);
+const clipA = await makeClip(2);
+const fileA = SCR + `clip-a.${clipA.mime.includes("mp4") ? "mp4" : "webm"}`;
+writeFileSync(fileA, Buffer.from(clipA.data, "base64"));
+await openMission("Team chant");
+const chooserA = page.waitForEvent("filechooser", { timeout: 10000 });
+await page.getByRole("button", { name: /Record with your camera/ }).click();
+const fcA = await chooserA;
+console.log("camera button opens a capture input:", await fcA.element().getAttribute("capture"));
+await fcA.setFiles(fileA);
+const rec = await outcome("record", "Team chant");
+await page.screenshot({ path: SCR + "video-record-end.png" });
+
+// 2. Choose a file (an existing video on the phone)
+await page.goto(page.url().replace(/\/e\/([^/]+).*/, "/e/$1/missions"), { waitUntil: "load" });
+const b64 = await makeClip(3);
 const file = SCR + `clip.${b64.mime.includes("mp4") ? "mp4" : "webm"}`;
 writeFileSync(file, Buffer.from(b64.data, "base64"));
 console.log("generated clip:", b64.mime);
