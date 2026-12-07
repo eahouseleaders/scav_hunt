@@ -42,6 +42,8 @@ export class UserError extends Error {}
 
 /** Database messages (from `raise exception` in our SQL functions) that are safe to show. */
 const DB_FRIENDLY: Record<string, string> = {
+  // Unique constraint on events.join_code (create form and event settings).
+  events_join_code_key: "Another event already uses that join code. Pick a different one.",
   "Not signed in": "You're not signed in. Go back to the join page and try again.",
   "Team not found or event has ended": "That team isn't available any more. Ask your house leader.",
   "The event is not open": "The hunt isn't open for submissions right now.",
@@ -55,6 +57,10 @@ const DB_FRIENDLY: Record<string, string> = {
   "Only the person who posted this can change it": "Only the person who posted this can change it. Ask a host to replace it instead.",
   "Submission not found": "That submission isn't there any more.",
   "Host password must be at least 8 characters": "The host password must be at least 8 characters.",
+  "row-level security": "That couldn't be saved: the hunt may not be open yet, or your team changed. Pull down to refresh and try again.",
+  "response code: 403": "That couldn't be saved: the hunt may not be open yet, or your team changed. Pull down to refresh and try again.",
+  "exceeded the maximum allowed size": "That file is too big. Videos must be under 10 MB after compression.",
+  "mime type": "That file type isn't supported. Use a photo or an MP4 video.",
 };
 
 /**

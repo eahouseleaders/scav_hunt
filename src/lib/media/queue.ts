@@ -69,10 +69,27 @@ export function supported(): boolean {
 }
 
 /** A failure that's worth retrying later (as opposed to "mission already done"). */
+/** HTTP status from a tus DetailedError or a "response code: NNN" message, if any. */
+function statusOf(err: unknown): number | null {
+  const res = (err as { originalResponse?: { getStatus?: () => number } })?.originalResponse;
+  const fromRes = res?.getStatus?.();
+  if (typeof fromRes === "number" && fromRes > 0) return fromRes;
+  const msg = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
+  const m = msg.match(/response code:\s*(\d{3})/i) ?? msg.match(/(4\d\d|5\d\d)/);
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * Worth retrying later: no signal, a dropped connection, or the server being busy.
+ * A 4xx (not allowed, event closed, bad file) will fail the same way every time, so
+ * it is reported to the player instead of sitting in the queue.
+ */
 export function isRetryable(err: unknown): boolean {
   if (typeof navigator !== "undefined" && !navigator.onLine) return true;
+  const status = statusOf(err);
+  if (status !== null) return status === 408 || status === 429 || status >= 500;
   const msg = err instanceof Error ? err.message : String((err as { message?: string })?.message ?? err);
-  return /fetch|network|timeout|timed out|tus|socket|ECONN|5\d\d/i.test(msg);
+  return /failed to fetch|network|timeout|timed out|socket|ECONN|load failed/i.test(msg);
 }
 
 export class MissionTakenError extends Error {

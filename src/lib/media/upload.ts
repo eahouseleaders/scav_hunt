@@ -54,6 +54,9 @@ export function uploadResumable(
       headers: { authorization: `Bearer ${accessToken}`, "x-upsert": "false" },
       uploadDataDuringCreation: true,
       removeFingerprintOnSuccess: true,
+      // Blobs have no name or date, so tus's default fingerprint collides for two clips of the
+      // same size: the second would "resume" the first's upload and fail. Key on our path instead.
+      fingerprint: async () => `scav-${path}`,
       metadata: {
         bucketName: BUCKET,
         objectName: path,

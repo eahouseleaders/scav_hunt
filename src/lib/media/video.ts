@@ -220,6 +220,27 @@ export async function wrapRecordedClip(blob: Blob, durationS: number, givenPoste
   return { video: blob, poster, durationS, ext };
 }
 
+/**
+ * A video chosen or shot with the phone's own camera app. Transcoded when the phone
+ * can (WebCodecs); otherwise an MP4/WebM that is already short and small enough is
+ * uploaded as it is, so phones without WebCodecs can still take part.
+ */
+export async function prepareVideoFile(file: Blob, onProgress?: (pct: number) => void): Promise<CompressedVideo> {
+  if (await canTranscode()) return compressVideo(file, onProgress);
+  const type = file.type.toLowerCase();
+  if (!/mp4|webm/.test(type)) {
+    throw new UserError("This phone can't convert that video. Record it in the app, or use an MP4 under 10 MB.");
+  }
+  const durationS = await probeDuration(file).catch(() => NaN);
+  if (!Number.isFinite(durationS)) throw new UserError("Couldn't read that video. Try recording in the app.");
+  if (durationS > VIDEO_MAX_SECONDS_TOLERANCE) throw new VideoTooLongError(durationS);
+  if (file.size > VIDEO_HARD_LIMIT_BYTES) {
+    throw new UserError("That video is over 10 MB and this phone can't compress it. Record a shorter clip in the app.");
+  }
+  const poster = await posterFor(file);
+  return { video: file, poster, durationS: Math.round(durationS * 100) / 100, ext: type.includes("webm") ? "webm" : "mp4" };
+}
+
 /** Preferred MediaRecorder MIME type for in-app recording. */
 export function pickRecorderMime(): string | undefined {
   if (typeof MediaRecorder === "undefined") return undefined;

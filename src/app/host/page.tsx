@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useIdentity } from "@/lib/supabase/client";
 import { useAppHost, useMyEvents } from "@/components/host-context";
 import { BecomeHost, HostPasswordCard } from "@/components/host-password";
-import { errorMessage, randomJoinCode } from "@/lib/format";
+import { JOIN_CODE_LENGTH, errorMessage, randomJoinCode } from "@/lib/format";
 import { Badge, Button, Card, ErrorBox, Input, Label, Sheet } from "@/components/ui";
 import { HostHomeSkeleton } from "@/components/skeletons";
 import { TrashIcon } from "@/components/icons";
@@ -21,6 +21,7 @@ export default function HostHome() {
   const qc = useQueryClient();
   const router = useRouter();
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<EventRow | null>(null);
@@ -34,7 +35,8 @@ export default function HostHome() {
     try {
       const { data, error } = await identity.supabase
         .from("events")
-        .insert({ name: name.trim(), join_code: randomJoinCode() })
+        // Blank code: generate one. A typed code is already sanitised to A–Z/0–9.
+        .insert({ name: name.trim(), join_code: code || randomJoinCode() })
         .select("id")
         .single();
       if (error) throw error;
@@ -143,8 +145,20 @@ export default function HostHome() {
               <Label>Name</Label>
               <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="EA Young Engineers Hunt" required />
             </div>
+            <div>
+              <Label>Join code (optional)</Label>
+              <Input
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, JOIN_CODE_LENGTH))}
+                placeholder="Leave blank to generate"
+                autoCapitalize="characters"
+                autoComplete="off"
+                className="font-mono"
+              />
+              <p className="mt-1 text-xs text-zinc-500">{JOIN_CODE_LENGTH} letters or digits, e.g. ESS26.</p>
+            </div>
             {error && <ErrorBox>{error}</ErrorBox>}
-            <Button type="submit" className="w-full" loading={busy} disabled={!name.trim()}>Create</Button>
+            <Button type="submit" className="w-full" loading={busy} disabled={!name.trim() || (code.length > 0 && code.length < JOIN_CODE_LENGTH)}>Create</Button>
           </form>
         </Card>
         <HostPasswordCard identity={identity} />

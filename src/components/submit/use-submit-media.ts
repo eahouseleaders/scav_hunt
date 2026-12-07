@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { invalidateEvent, useEventContext } from "@/components/event-context";
 import { mediaPath, thumbPath } from "@/lib/supabase/storage";
 import { compressPhoto, makeThumbnail } from "@/lib/media/photo";
-import { compressVideo, wrapRecordedClip, type CompressedVideo } from "@/lib/media/video";
+import { compressVideo, prepareVideoFile, wrapRecordedClip, type CompressedVideo } from "@/lib/media/video";
 import { isRetryable, performUpload, queue, supported, type QueuedUpload } from "@/lib/media/queue";
 import { errorMessage, UserError } from "@/lib/format";
 import type { MissionRow } from "@/lib/types";
@@ -99,7 +99,7 @@ export function useSubmitMedia(mission: MissionRow) {
   );
 
   const submitVideoFile = useCallback(
-    (file: File | Blob) => run(async (onProgress) => videoOut(await compressVideo(file, onProgress))),
+    (file: File | Blob) => run(async (onProgress) => videoOut(await prepareVideoFile(file, onProgress))),
     [run],
   );
 
