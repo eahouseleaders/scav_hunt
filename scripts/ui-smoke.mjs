@@ -62,6 +62,19 @@ for (const [label, ctxOpts] of [
 }
 
 await browser.close();
+
+// Remove the "UI Smoke" guests this run created (only when the service key is available).
+if (process.env.SUPABASE_SERVICE_ROLE_KEY && process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  const { createClient } = await import("@supabase/supabase-js");
+  const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const { data: ev } = await admin.from("events").select("id").eq("join_code", code).maybeSingle();
+  const { data: ps } = ev ? await admin.from("players").select("user_id").eq("event_id", ev.id).eq("is_guest", true).eq("display_name", "UI Smoke") : { data: [] };
+  for (const p of ps ?? []) {
+    await admin.from("players").delete().eq("event_id", ev.id).eq("user_id", p.user_id);
+    await admin.auth.admin.deleteUser(p.user_id).catch(() => {});
+  }
+  console.log(`cleaned up ${ps?.length ?? 0} UI Smoke guest(s)`);
+}
 console.log(failures ? `\n${failures} failure(s)` : "\nAll UI smoke checks passed");
 process.exit(failures ? 1 : 0);
 

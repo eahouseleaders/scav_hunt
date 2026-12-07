@@ -9,7 +9,7 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 1. **Supabase**: create a project (Sydney region).
    - Authentication → Sign In / Providers → turn on **Anonymous sign-ins** (guests). **Without this no guest can join**: the join page fails with a 422. Check with `node --env-file=.env.local scripts/online-tests.mjs` (first test).
    - Authentication → Third-party auth → add **Clerk** with your Clerk domain (step 2).
-   - Run every file in `supabase/migrations/` in filename order in the SQL Editor (init, broadcasts, social_and_unlocks, covers, reactions_avatars, answers_and_hosts, mission_library), then `supabase/seed.sql` for a test event (code `TST26`, team passwords `red-test`, `blue-test`, `green-test`).
+   - Run every file in `supabase/migrations/` in filename order in the SQL Editor (init, broadcasts, social_and_unlocks, covers, reactions_avatars, answers_and_hosts, mission_library, optional_text_answers), then `supabase/seed.sql` for a test event (code `TST26`, team passwords `red-test`, `blue-test`, `green-test`).
      Or: `npx supabase login`, `npx supabase link --project-ref <ref>`, `npx supabase db push`, then `npx supabase db query -f supabase/seed.sql`.
 2. **Clerk**: create an app with Email code and Google enabled. Integrations → Supabase → activate, and copy the Clerk domain into Supabase.
 3. Copy `.env.example` to `.env.local` and fill in the keys. Never commit `.env.local`.
@@ -32,8 +32,9 @@ The full plan, decisions and data model are in [docs/Scav Hunt Build Plan (Goose
 | `src/lib/media/queue.ts` | IndexedDB queue: a submission survives a closed tab / lost signal and uploads when back online |
 | `scripts/online-tests.mjs` | End-to-end checks against the real project: guest auth, join, RLS, text answers, storage policies, likes, comments, unlocks, Realtime. `node --env-file=.env.local scripts/online-tests.mjs` |
 | `scripts/db-check.mjs` | Tables, bucket and seed sanity check |
-| `scripts/ui-smoke.mjs` | Headless Chromium (phone + laptop) joins TST26 as a guest on the **live site** and checks every player tab renders. `node scripts/ui-smoke.mjs [baseUrl]` (first run: `npx playwright install chromium`) |
+| `scripts/ui-smoke.mjs` | Headless Chromium (phone + laptop) joins TST26 as a guest on the **live site** and checks every player tab renders. `node --env-file=.env.local scripts/ui-smoke.mjs [baseUrl]` (the env file is optional; with it, the test guests are removed afterwards) (first run: `npx playwright install chromium`) |
 | `scripts/photo-e2e.mjs` | Headless phone uploads a real photo on the **live site** as a guest and checks the thumbnail and full photo render; cleans up after itself. `node --env-file=.env.local scripts/photo-e2e.mjs` |
+| `scripts/video-e2e.mjs` | Headless Edge with a fake camera joins TST26 as a guest on a deployed site, records a clip in the app and uploads an MP4; checks both are saved. `node --env-file=.env.local scripts/video-e2e.mjs [baseUrl]` |
 | `scripts/clerk-e2e.mjs` | Same check signed in as **your own Clerk account** (10-minute sign-in token from `CLERK_SECRET_KEY`, session revoked at the end). Run it yourself: `node --env-file=.env.local scripts/clerk-e2e.mjs` |
 | `scripts/load-test.mjs` | 100 fake players hammering a **staging** project (service role; see the file header) |
 | `src/lib/media/` | Photo compression (1600 px JPEG), video transcoding (20 s, 720p H.264, Mediabunny/WebCodecs), uploads (TUS for video) |

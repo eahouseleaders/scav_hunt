@@ -50,3 +50,6 @@ scripts/fixtures/*
 scripts/ui-smoke-*.png
 scripts/photo-e2e-*.png
 scripts/clerk-e2e-*.png
+
+# Google OAuth client downloads (never commit)
+client_secret_*.json

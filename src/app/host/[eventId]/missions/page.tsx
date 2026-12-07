@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useHost } from "@/components/host-context";
-import { errorMessage, UserError } from "@/lib/format";
+import { errorMessage } from "@/lib/format";
 import type { MissionRow, MissionTemplateRow, MissionType } from "@/lib/types";
 import { MissionLibrary } from "@/components/mission-library";
 import { libraryKey, saveToLibrary, useLibrary } from "@/lib/library";
@@ -305,8 +305,8 @@ function MissionEditor({
         id = data.id as string;
       }
       if (d.type === "text") {
+        // Optional: with no accepted answers, any answer counts (or goes to review if it needs approval).
         const answers = d.answers.split("\n").map((a) => a.trim()).filter(Boolean);
-        if (answers.length === 0) throw new UserError("Add at least one accepted answer");
         const { error } = await identity.supabase.from("mission_answers").upsert({ mission_id: id, answers });
         if (error) throw error;
       }
@@ -383,13 +383,20 @@ function MissionEditor({
         {d.type === "video" && <p className="text-xs text-zinc-500">Videos are capped at 20 s and compressed on the phone.</p>}
         {d.type === "text" && (
           <div>
-            <Label>Accepted answers (one per line; case and spacing ignored)</Label>
+            <Label>Accepted answers (optional; one per line, case and spacing ignored)</Label>
             <textarea
               value={d.answers}
               onChange={(e) => set("answers", e.target.value)}
               rows={3}
               className="w-full rounded-md border border-zinc-300 px-4 py-3 font-mono text-sm outline-none focus:border-navy"
             />
+            <p className="mt-1 text-xs text-zinc-500">
+              {d.answers.trim()
+                ? "Only these answers score."
+                : d.needs_approval
+                  ? "No answers set: every answer goes to you for review."
+                  : "No answers set: any answer scores straight away. Tick “Needs host approval” to check them first."}
+            </p>
           </div>
         )}
         <label className="flex items-center gap-2 text-sm">

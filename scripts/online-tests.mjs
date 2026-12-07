@@ -62,7 +62,7 @@ try {
   });
 
   // ── 2. event lookup & join ──────────────────────────────────────────
-  const found = await A.rpc("find_event_by_code", { p_code: " test2026 " });
+  const found = await A.rpc("find_event_by_code", { p_code: " tst26 " });
   check("find_event_by_code (case/space tolerant, no hashes leaked)", found.data?.id === ev.id && !JSON.stringify(found.data).includes("hash"));
   check("events table hidden before joining", (await A.from("events").select("id")).data?.length === 0);
   const wrong = await A.rpc("join_team", { p_event_id: ev.id, p_team_id: red.id, p_password: "nope", p_display_name: "Test A" });
@@ -94,6 +94,8 @@ try {
     broadcasts: A.from("broadcasts").select("*").eq("event_id", ev.id),
     likes: A.from("likes").select("*").eq("event_id", ev.id),
     comments: A.from("comments").select("*").eq("event_id", ev.id),
+    reactions: A.from("reactions").select("*").eq("event_id", ev.id),
+    override_requests: A.from("override_requests").select("*").eq("event_id", ev.id),
   };
   for (const [name, q] of Object.entries(appQueries)) {
     const r = await q;
@@ -169,6 +171,92 @@ try {
   // ── 8. host-only functions refuse players ───────────────────────────
   check("create_team refused for players", /Hosts only/.test((await A.rpc("create_team", { p_event_id: ev.id, p_name: "X", p_colour: "#000", p_password: "abcd" })).error?.message ?? ""));
   check("players cannot update events", ((await A.from("events").update({ name: "hacked" }).eq("id", ev.id).select()).data?.length ?? 0) === 0);
+
+  // ── 9. emoji reactions ──────────────────────────────────────────────
+  if (sub.data) {
+    const r1 = await B.from("reactions").insert({ submission_id: sub.data.id, event_id: ev.id, emoji: "🔥" });
+    check("B can react 🔥 to A's post", !r1.error, r1.error?.message);
+    check("emoji outside the list is refused", !!(await B.from("reactions").insert({ submission_id: sub.data.id, event_id: ev.id, emoji: "💩" })).error);
+    check("same emoji twice by one player is refused", !!(await B.from("reactions").insert({ submission_id: sub.data.id, event_id: ev.id, emoji: "🔥" })).error);
+    check("cannot react as someone else (user_id is not writable)", !!(await A.from("reactions").insert({ submission_id: sub.data.id, event_id: ev.id, emoji: "🦆", user_id: uidB })).error);
+    check("A sees B's reaction", ((await A.from("reactions").select("emoji").eq("submission_id", sub.data.id)).data ?? []).some((r) => r.emoji === "🔥"));
+    const stealDel = await A.from("reactions").delete().eq("submission_id", sub.data.id).eq("user_id", uidB).select();
+    check("A cannot remove B's reaction", (stealDel.data?.length ?? 0) === 0);
+    const ownDel = await B.from("reactions").delete().eq("submission_id", sub.data.id).eq("user_id", uidB).eq("emoji", "🔥").select();
+    check("B can remove their own reaction", ownDel.data?.length === 1, ownDel.error?.message);
+  }
+
+  // ── 10. profile pictures ────────────────────────────────────────────
+  const avOwn = `${uidA}/${randomUUID()}.jpg`;
+  const avUp = await A.storage.from("avatars").upload(avOwn, JPEG, { contentType: "image/jpeg" });
+  check("upload avatar to own folder", !avUp.error, avUp.error?.message);
+  cleanup.push(() => admin.storage.from("avatars").remove([avOwn]));
+  check("upload avatar to someone else's folder blocked", !!(await A.storage.from("avatars").upload(`${uidB}/${randomUUID()}.jpg`, JPEG, { contentType: "image/jpeg" })).error);
+  const avUrl = A.storage.from("avatars").getPublicUrl(avOwn).data.publicUrl;
+  const setAv = await A.rpc("set_my_avatar", { p_url: avUrl });
+  const meRow = await B.from("players").select("avatar_url").eq("user_id", uidA).single();
+  check("set_my_avatar saves it and teammates/others see it", !setAv.error && meRow.data?.avatar_url === avUrl, setAv.error?.message);
+  check("avatar is publicly viewable", (await fetch(avUrl)).ok);
+  const bUrl = B.storage.from("avatars").getPublicUrl(`${uidB}/x.jpg`).data.publicUrl;
+  check("set_my_avatar refuses a picture from another user's folder", /Invalid avatar/.test((await A.rpc("set_my_avatar", { p_url: bUrl })).error?.message ?? ""));
+  check("set_my_avatar refuses an outside URL", /Invalid avatar/.test((await A.rpc("set_my_avatar", { p_url: "https://example.com/x.jpg" })).error?.message ?? ""));
+
+  // ── 11. change / delete answers, replace requests ───────────────────
+  // C is A's teammate on Red; B is on Blue.
+  const C = guest();
+  const c = await C.auth.signInAnonymously();
+  const uidC = c.data.user.id;
+  cleanup.push(async () => {
+    await admin.from("override_requests").delete().in("requested_by", [uidA, uidB, uidC]);
+    await admin.from("submissions").delete().eq("user_id", uidC);
+    await admin.from("players").delete().eq("user_id", uidC);
+    await admin.auth.admin.deleteUser(uidC).catch(() => {});
+  });
+  check("teammate C joins Red", (await C.rpc("join_team", { p_event_id: ev.id, p_team_id: red.id, p_password: "red-test", p_display_name: "ONLINE-TEST C" })).data === "joined");
+  if (sub.data) {
+    check("teammate cannot withdraw someone else's post", /Only the person/.test((await C.rpc("withdraw_submission", { p_submission_id: sub.data.id })).error?.message ?? ""));
+    check("other team cannot withdraw it either", !!(await B.rpc("withdraw_submission", { p_submission_id: sub.data.id })).error);
+    const req = await C.rpc("request_override", { p_submission_id: sub.data.id, p_reason: "blurry" });
+    check("teammate can ask to replace it", !req.error, req.error?.message);
+    await C.rpc("request_override", { p_submission_id: sub.data.id, p_reason: "again" });
+    const reqs = await A.from("override_requests").select("*").eq("submission_id", sub.data.id);
+    check("asking twice keeps one pending request, visible to the team", reqs.data?.filter((r) => r.status === "pending").length === 1, JSON.stringify(reqs.error ?? reqs.data?.length));
+    check("other team can't see the request", ((await B.from("override_requests").select("id").eq("submission_id", sub.data.id)).data?.length ?? 0) === 0);
+    check("other team cannot ask to replace it", !!(await B.rpc("request_override", { p_submission_id: sub.data.id, p_reason: "x" })).error);
+    check("player cannot approve a replace request", /Hosts only/.test((await C.rpc("resolve_override", { p_request_id: reqs.data?.[0]?.id, p_approve: true })).error?.message ?? ""));
+    check("players cannot write requests directly", !!(await C.from("override_requests").insert({ submission_id: sub.data.id, event_id: ev.id, team_id: red.id, mission_id: photoMission.id })).error);
+    const wd = await A.rpc("withdraw_submission", { p_submission_id: sub.data.id });
+    check("uploader can withdraw their post (returns file paths)", !wd.error && wd.data?.media_path === own, wd.error?.message);
+    check("withdrawn post is gone", ((await A.from("submissions").select("id").eq("id", sub.data.id)).data?.length ?? 1) === 0);
+    const again = await C.from("submissions").insert({ event_id: ev.id, mission_id: photoMission.id, team_id: red.id, media_type: "photo", media_path: own, thumb_path: own, bytes: JPEG.length }).select().single();
+    check("mission reopens: teammate can submit after withdrawal", !again.error, again.error?.message);
+  }
+  // Withdrawing a text answer reopens the mission and removes its points.
+  const riddleSub = await admin.from("submissions").select("id").eq("mission_id", riddle.id).eq("user_id", uidA).maybeSingle();
+  if (riddleSub.data) {
+    check("uploader can delete a text answer", !(await A.rpc("withdraw_submission", { p_submission_id: riddleSub.data.id })).error);
+    check("text mission can be answered again", (await C.rpc("submit_text_answer", { p_mission_id: riddle.id, p_answer: "piano" })).data === "correct");
+  }
+
+  // ── 11b. text missions with no set answer accept anything ──────────
+  const { data: openQ } = await admin.from("missions").insert({
+    event_id: ev.id, title: "ONLINE-TEST open question", description: "", type: "text", points: 5, sort_order: 998,
+  }).select().single();
+  cleanup.push(() => admin.from("missions").delete().eq("id", openQ.id));
+  check("open text mission: blank answer is refused", (await B.rpc("submit_text_answer", { p_mission_id: openQ.id, p_answer: "   " })).data === "wrong");
+  const anyAns = await B.rpc("submit_text_answer", { p_mission_id: openQ.id, p_answer: "A bridge made of spaghetti" });
+  check("open text mission: any answer is accepted (needs 20261213 migration)", anyAns.data === "accepted", String(anyAns.data ?? anyAns.error?.message));
+
+  // ── 12. hosting needs the host password ─────────────────────────────
+  check("guest cannot become a host", (await A.rpc("become_host", { p_password: "EAHOUSELEADERSONLY" })).data === "sign_in_required");
+  check("player is not an app host", (await A.rpc("is_app_host")).data === false);
+  check("player cannot read the host password", /Hosts only/.test((await A.rpc("get_host_password")).error?.message ?? ""));
+  check("player cannot change the host password", /Hosts only/.test((await A.rpc("set_host_password", { p_password: "hacked123" })).error?.message ?? ""));
+  check("app_settings table unreadable", ((await A.from("app_settings").select("*")).data?.length ?? 0) === 0);
+  check("players cannot create events", !!(await A.from("events").insert({ name: "x", join_code: "ZZZZ9" })).error);
+  check("players cannot read the mission library", ((await A.from("mission_templates").select("id")).data?.length ?? 0) === 0);
+  check("players cannot add to the mission library", !!(await A.from("mission_templates").insert({ title: "x", type: "photo" })).error);
+  check("players are not hosts of their event", (await A.rpc("is_host", { p_event_id: ev.id })).data === false);
 } catch (err) {
   check("suite ran without throwing", false, err.message);
 } finally {

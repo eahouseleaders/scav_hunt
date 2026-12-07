@@ -104,9 +104,13 @@ export function useSubmitMedia(mission: MissionRow) {
   );
 
   const submitRecordedClip = useCallback(
-    (blob: Blob, durationS: number, alreadyCompressed: boolean) =>
+    (blob: Blob, durationS: number, alreadyCompressed: boolean, poster?: Blob | null) =>
       run(async (onProgress) =>
-        videoOut(alreadyCompressed ? await wrapRecordedClip(blob, durationS) : await compressVideo(blob, onProgress)),
+        videoOut(
+          alreadyCompressed
+            ? await wrapRecordedClip(blob, durationS, poster)
+            : await compressVideo(blob, onProgress, poster),
+        ),
       ),
     [run],
   );

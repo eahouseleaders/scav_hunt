@@ -32,7 +32,14 @@ export function TextSubmit({ mission, onDone }: { mission: MissionRow; onDone: (
         invalidateEvent(qc, event.id);
         setFeedback({
           tone: "ok",
-          text: r === "correct" ? `Correct! +${mission.points}` : r === "pending" ? "Submitted for review" : "Your team already completed this one",
+          text:
+            r === "correct"
+              ? `Correct! +${mission.points}`
+              : r === "accepted"
+                ? `Answer saved! +${mission.points}`
+                : r === "pending"
+                  ? "Submitted for review"
+                  : "Your team already completed this one",
         });
         setTimeout(onDone, 900);
       }

@@ -47,43 +47,88 @@ export function probeDuration(file: Blob): Promise<number> {
   });
 }
 
-/** Grab a poster frame (~1 s in) as a JPEG blob. */
-export function capturePoster(file: Blob, atSeconds = 1): Promise<Blob> {
+/** Draw a <video>'s current frame to a JPEG, at most 800 px on the long edge. Null if no frame yet. */
+export function frameToJpeg(v: HTMLVideoElement): Promise<Blob | null> {
+  if (!v.videoWidth || !v.videoHeight) return Promise.resolve(null);
+  const canvas = document.createElement("canvas");
+  const scale = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
+  canvas.width = Math.max(1, Math.round(v.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(v.videoHeight * scale));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return Promise.resolve(null);
+  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b && b.size > 0 ? b : null), "image/jpeg", 0.8));
+}
+
+/**
+ * Grab a poster frame (~1 s in) as a JPEG blob. Waits for a decoded frame and
+ * gives up after a few seconds: some phones never report a frame for a fresh
+ * recording, and a missing poster must not cost the player their upload.
+ */
+export function capturePoster(file: Blob, atSeconds = 1, timeoutMs = 6000): Promise<Blob> {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const v = document.createElement("video");
     v.preload = "auto";
     v.muted = true;
     v.playsInline = true;
-    const fail = (msg: string) => {
+    let done = false;
+    const finish = (b: Blob | null, msg = "Could not capture a poster frame") => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      v.removeAttribute("src");
+      v.load();
       URL.revokeObjectURL(url);
-      reject(new Error(msg));
+      if (b) resolve(b);
+      else reject(new Error(msg));
+    };
+    const timer = setTimeout(() => finish(null, "Timed out reading a poster frame"), timeoutMs);
+    const grab = () => {
+      if (!v.videoWidth) return; // no frame decoded yet; wait for the next event
+      void frameToJpeg(v).then((b) => (b ? finish(b) : undefined));
     };
     v.onloadedmetadata = () => {
       const t = Number.isFinite(v.duration) ? Math.min(atSeconds, Math.max(0, v.duration - 0.1)) : 0;
-      v.currentTime = t;
+      // Seeking to where we already are fires no "seeked" on some browsers, so nudge off zero.
+      v.currentTime = t > 0 ? t : 0.001;
     };
-    v.onseeked = () => {
-      const canvas = document.createElement("canvas");
-      const scale = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
-      canvas.width = Math.round(v.videoWidth * scale);
-      canvas.height = Math.round(v.videoHeight * scale);
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return fail("Canvas unavailable");
-      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob(
-        (b) => {
-          URL.revokeObjectURL(url);
-          if (b) resolve(b);
-          else fail("Could not capture a poster frame");
-        },
-        "image/jpeg",
-        0.8,
-      );
-    };
-    v.onerror = () => fail("Could not read that video");
+    v.onseeked = grab;
+    v.onloadeddata = grab;
+    v.oncanplay = grab;
+    v.onerror = () => finish(null, "Could not read that video");
     v.src = url;
   });
+}
+
+/** A plain navy 16:9 poster with a play symbol, used when no frame can be read. */
+export function placeholderPoster(): Promise<Blob> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 450;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#001F30";
+  ctx.fillRect(0, 0, 800, 450);
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(360, 165);
+  ctx.lineTo(360, 285);
+  ctx.lineTo(460, 225);
+  ctx.closePath();
+  ctx.fill();
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Canvas unavailable"))), "image/jpeg", 0.8),
+  );
+}
+
+/** A poster for this clip, falling back to the placeholder rather than failing. */
+export async function posterFor(file: Blob): Promise<Blob> {
+  try {
+    return await capturePoster(file);
+  } catch (err) {
+    console.warn("[scav] poster frame unavailable, using placeholder:", err);
+    return placeholderPoster();
+  }
 }
 
 /** True when this browser can transcode to H.264 with WebCodecs. */
@@ -105,6 +150,7 @@ export async function canTranscode(): Promise<boolean> {
 export async function compressVideo(
   file: Blob,
   onProgress?: (pct: number) => void,
+  givenPoster?: Blob | null,
 ): Promise<CompressedVideo> {
   const probed = await probeDuration(file);
   if (Number.isFinite(probed) && probed > VIDEO_MAX_SECONDS_TOLERANCE) {
@@ -156,7 +202,7 @@ export async function compressVideo(
     throw new UserError("That video is still too large after compression. Try a shorter clip.");
   }
 
-  const poster = await capturePoster(video);
+  const poster = givenPoster ?? (await posterFor(video));
   return { video, poster, durationS: Math.min(durationS, VIDEO_MAX_SECONDS), ext: "mp4" };
 }
 
@@ -164,12 +210,12 @@ export async function compressVideo(
  * Fallback for phones without WebCodecs: trust a MediaRecorder clip the app
  * recorded itself at 720p / 1.5 Mbps, capped at 20 s by the recorder.
  */
-export async function wrapRecordedClip(blob: Blob, durationS: number): Promise<CompressedVideo> {
+export async function wrapRecordedClip(blob: Blob, durationS: number, givenPoster?: Blob | null): Promise<CompressedVideo> {
   if (durationS > VIDEO_MAX_SECONDS_TOLERANCE) throw new VideoTooLongError(durationS);
   if (blob.size > VIDEO_HARD_LIMIT_BYTES) {
     throw new UserError("That recording is too large. Try again with a shorter clip.");
   }
-  const poster = await capturePoster(blob);
+  const poster = givenPoster ?? (await posterFor(blob));
   const ext = blob.type.includes("mp4") ? "mp4" : "webm";
   return { video: blob, poster, durationS, ext };
 }

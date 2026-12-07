@@ -82,6 +82,15 @@ export const MegaphoneIcon = (p: SVGProps<SVGSVGElement>) => (
   </Svg>
 );
 
+export const TrashIcon = (p: SVGProps<SVGSVGElement>) => (
+  <Svg {...p}>
+    <path d="M3 6h18" />
+    <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+    <path d="M10 11v6M14 11v6" />
+  </Svg>
+);
+
 export const XIcon = (p: SVGProps<SVGSVGElement>) => (
   <Svg {...p}>
     <path d="M18 6 6 18" />

@@ -141,7 +141,8 @@ export interface PublicEvent {
 }
 
 export type JoinResult = "joined" | "wrong_password" | "too_many_attempts";
-export type TextAnswerResult = "correct" | "pending" | "wrong" | "already_completed";
+/** "accepted": the mission has no set answer, so any answer counts. */
+export type TextAnswerResult = "correct" | "accepted" | "pending" | "wrong" | "already_completed";
 
 /** Feed reactions. Keep in step with the check constraint on public.reactions. */
 export const REACTION_EMOJIS = ["😂", "😭", "🫠", "🔥", "💧", "🧠", "🧀", "🦆", "🐸", "🍝"] as const;
