@@ -93,8 +93,11 @@ export function HostPasswordCard({ identity, className }: { identity: Identity; 
   );
 }
 
-/** Shown to a signed-in user who isn't a host yet. */
-export function BecomeHost({ identity, onDone }: { identity: Identity; onDone: () => void }) {
+/**
+ * Shown to a signed-in user who isn't a host yet.
+ * `plain` drops the card and heading, for use inside a sheet that has its own title.
+ */
+export function BecomeHost({ identity, onDone, plain }: { identity: Identity; onDone: () => void; plain?: boolean }) {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,11 +120,8 @@ export function BecomeHost({ identity, onDone }: { identity: Identity; onDone: (
     }
   }
 
-  return (
-    <Card className="mx-auto w-full max-w-md">
-      <h1 className="mb-1 flex items-center gap-2 text-xl font-black">
-        <LockIcon className="h-5 w-5 text-brand-600" /> Become a host
-      </h1>
+  const body = (
+    <>
       <p className="mb-4 text-sm text-zinc-600">Hosts create hunts, review submissions and manage teams. Enter the host password to continue.</p>
       <form onSubmit={submit} className="space-y-3">
         <div>
@@ -131,6 +131,15 @@ export function BecomeHost({ identity, onDone }: { identity: Identity; onDone: (
         {error && <ErrorBox>{error}</ErrorBox>}
         <Button type="submit" className="w-full" loading={busy} disabled={!password}>Unlock hosting</Button>
       </form>
+    </>
+  );
+  if (plain) return body;
+  return (
+    <Card className="mx-auto w-full max-w-md">
+      <h1 className="mb-1 flex items-center gap-2 text-xl font-black">
+        <LockIcon className="h-5 w-5 text-brand-600" /> Become a host
+      </h1>
+      {body}
     </Card>
   );
 }

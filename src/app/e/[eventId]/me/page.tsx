@@ -1,20 +1,21 @@
 "use client";
 
 import { MegaphoneIcon } from "@/components/icons";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SignOutButton } from "@clerk/nextjs";
+import { useQueryClient } from "@tanstack/react-query";
+import { SignInButton, SignOutButton } from "@clerk/nextjs";
 import { useEventContext } from "@/components/event-context";
 import { MediaViewer, useViewer } from "@/components/media";
 import { SubmissionCard } from "@/components/submission-card";
-import { Button, Card, Empty, LinkButton, TeamDot } from "@/components/ui";
+import { Button, Card, Empty, LinkButton, Sheet, TeamDot } from "@/components/ui";
 import { useSignedUrls } from "@/lib/supabase/storage";
 import { BroadcastList } from "@/components/broadcasts";
 import { getGuestSupabase } from "@/lib/supabase/client";
 import { setLastEventId } from "@/lib/session";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { useAppHost, useIsHost } from "@/components/host-context";
-import { HostPasswordCard } from "@/components/host-password";
+import { BecomeHost, HostPasswordCard } from "@/components/host-password";
 
 export default function MePage() {
   const { identity, event, player, team, teams, submissions, missions, broadcasts } = useEventContext();
@@ -22,6 +23,10 @@ export default function MePage() {
   const viewer = useViewer();
   const isHost = useIsHost(event.id, identity);
   const appHost = useAppHost(identity);
+  const qc = useQueryClient();
+  const [becoming, setBecoming] = useState(false);
+  // Signed-in players who can't host yet get the offer; so do guests, who must sign in first.
+  const canOfferHosting = identity.kind === "guest" || (identity.kind === "clerk" && isHost.isSuccess && !isHost.data);
 
   const mine = useMemo(() => submissions.filter((s) => s.team_id === team.id), [submissions, team.id]);
   const byMe = mine.filter((s) => s.user_id === player.user_id);
@@ -82,6 +87,38 @@ export default function MePage() {
         </div>
       )}
       {appHost.data && <HostPasswordCard identity={identity} />}
+      {canOfferHosting && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border border-zinc-300 bg-white p-4">
+          <div className="min-w-0 flex-1 basis-48">
+            <p className="font-bold">Running this hunt?</p>
+            <p className="text-sm text-zinc-600">
+              {identity.kind === "guest"
+                ? "Hosts need an account. Sign in, rejoin your team, then enter the host password."
+                : "Enter the host password to review submissions and manage teams."}
+            </p>
+          </div>
+          {identity.kind === "guest" ? (
+            <SignInButton mode="modal">
+              <Button variant="secondary" className="shrink-0 px-3 py-2 text-sm">Sign in to become a host</Button>
+            </SignInButton>
+          ) : (
+            <Button variant="secondary" className="shrink-0 px-3 py-2 text-sm" onClick={() => setBecoming(true)}>
+              Become a host
+            </Button>
+          )}
+        </div>
+      )}
+      <Sheet open={becoming} onClose={() => setBecoming(false)} title="Become a host">
+        <BecomeHost
+          plain
+          identity={identity}
+          onDone={() => {
+            setBecoming(false);
+            qc.invalidateQueries({ queryKey: ["app-host"] });
+            qc.invalidateQueries({ queryKey: ["is-host"] });
+          }}
+        />
+      </Sheet>
 
       <section>
         <h2 className="mb-2 flex items-center gap-2 font-bold"><MegaphoneIcon className="h-5 w-5 text-brand-600" /> Host messages</h2>
