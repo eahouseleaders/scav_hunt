@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import { useEventContext, useLeaderboard } from "@/components/event-context";
+import { BarList } from "@/components/bar-list";
 import { TeamDot, cx } from "@/components/ui";
 import { ListSkeleton } from "@/components/skeletons";
 import { PointsChart } from "@/components/points-chart";
@@ -65,9 +67,73 @@ export default function LeaderboardPage() {
         )}
         <p className="text-center text-xs text-zinc-400">Ties go to the team that got there first.</p>
       </div>
-      <div>
+      <div className="space-y-4">
         <PointsChart eventId={event.id} teams={teams} submissions={submissions} startAt={event.starts_at} />
+        <TopContributors />
       </div>
     </main>
+  );
+}
+
+/**
+ * Each team's three highest-scoring players, from the points on their approved submissions.
+ * All teams share one scale so bars can be compared across teams.
+ */
+function TopContributors() {
+  const { team: myTeam, teams, players, submissions } = useEventContext();
+
+  const byTeam = useMemo(() => {
+    const nameOf = new Map(players.map((p) => [p.user_id, p.display_name]));
+    // team -> user -> points. Keyed by the submission's team, so points stay with the team they were scored for.
+    const points = new Map<string, Map<string, number>>();
+    for (const s of submissions) {
+      if (s.status !== "approved" || s.points_awarded <= 0) continue;
+      const users = points.get(s.team_id) ?? new Map<string, number>();
+      users.set(s.user_id, (users.get(s.user_id) ?? 0) + s.points_awarded);
+      points.set(s.team_id, users);
+    }
+    return teams.map((t) => ({
+      team: t,
+      top: [...(points.get(t.id) ?? new Map<string, number>())]
+        .map(([userId, pts]) => ({ userId, pts, name: nameOf.get(userId) ?? "Former player" }))
+        .sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name))
+        .slice(0, 3),
+    }));
+  }, [teams, players, submissions]);
+
+  const max = Math.max(1, ...byTeam.flatMap((t) => t.top.map((c) => c.pts)));
+
+  return (
+    <section className="rounded-md border border-zinc-300 bg-white p-4" aria-labelledby="top-contributors">
+      <h2 id="top-contributors" className="font-bold">Top contributors</h2>
+      <p className="mb-3 text-xs text-zinc-500">Each team&apos;s top 3 players, by points from approved submissions.</p>
+      <div className="space-y-4">
+        {byTeam.map(({ team: t, top }) => (
+          <div key={t.id}>
+            <p className="mb-1 flex min-w-0 items-center gap-2 text-sm font-bold">
+              <TeamDot colour={t.colour} />
+              <span className="truncate">{t.name}</span>
+              {t.id === myTeam.id && <span className="text-xs font-semibold text-brand-600">(you)</span>}
+            </p>
+            {top.length === 0 ? (
+              <p className="px-1 text-sm text-zinc-400">No points yet.</p>
+            ) : (
+              <BarList
+                rows={top.map((c, i) => ({
+                  key: c.userId,
+                  label: c.name,
+                  text: c.name,
+                  leading: <span className="w-4 shrink-0 text-center text-xs font-black text-zinc-400">{i + 1}</span>,
+                  value: c.pts,
+                }))}
+                max={max}
+                unit="pts"
+                ariaLabel={`Top contributors for ${t.name}`}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

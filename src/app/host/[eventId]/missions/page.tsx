@@ -183,8 +183,9 @@ export default function HostMissions() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{m.title}</p>
-                <p className="truncate text-sm text-zinc-500">{m.description}</p>
+                {/* Wrapped in full (not truncated) so hosts can read the whole mission. */}
+                <p className="break-words font-semibold">{m.title}</p>
+                {m.description && <p className="whitespace-pre-line break-words text-sm text-zinc-500">{m.description}</p>}
                 <div className="mt-1 flex flex-wrap gap-1">
                   <Badge>{m.type}</Badge>
                   <Badge tone="brand">{m.points} pts</Badge>
