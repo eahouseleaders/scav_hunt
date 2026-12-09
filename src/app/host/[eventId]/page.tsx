@@ -66,7 +66,7 @@ export default function HostSettings() {
     save({ status }, status === "live" ? "Event is live" : status === "ended" ? "Event ended" : "Back to draft");
 
   return (
-    <main className="grid gap-4 p-4 md:grid-cols-2">
+    <main className="grid grid-cols-1 gap-4 p-4 md:grid-cols-2">
       <Stats />
 
       <Card>
@@ -141,7 +141,7 @@ export default function HostSettings() {
               ends_at: fromLocalInput(endsAt),
             });
           }}
-          className="grid gap-3 md:grid-cols-2"
+          className="grid grid-cols-1 gap-3 md:grid-cols-2"
         >
           <div>
             <Label>Name</Label>

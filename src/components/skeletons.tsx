@@ -102,7 +102,7 @@ export function HostSkeleton({ label = "Loading…" }: { label?: string }) {
 /** The host's event list plus the "New event" form. */
 export function HostHomeSkeleton({ label = "Loading your events…" }: { label?: string }) {
   return (
-    <SkeletonRoot label={label} className="grid gap-6 p-4 md:grid-cols-[1fr_320px]">
+    <SkeletonRoot label={label} className="grid grid-cols-1 gap-6 p-4 md:grid-cols-[minmax(0,1fr)_320px]">
       <div>
         <Skeleton className="mb-3 h-8 w-40" />
         <div className="space-y-2">

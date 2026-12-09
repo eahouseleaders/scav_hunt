@@ -107,7 +107,7 @@ export default function HostReview() {
           </button>
         ))}
         {filter === "pending" && (
-          <div className="ml-auto flex overflow-hidden rounded-md ring-1 ring-zinc-300" role="group" aria-label="Review layout">
+          <div className="flex shrink-0 overflow-hidden rounded-md ring-1 ring-zinc-300 sm:ml-auto" role="group" aria-label="Review layout">
             <button
               onClick={() => setMode("queue")}
               aria-pressed={mode === "queue"}
@@ -144,7 +144,7 @@ export default function HostReview() {
           onReject={(s, comment) => update(s, { status: "rejected", points_awarded: 0, host_comment: comment || s.host_comment })}
         />
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((s) => {
             const mission = missionById.get(s.mission_id);
             return (
@@ -199,8 +199,8 @@ function ReviewControls({
 
   return (
     <div className="space-y-2 border-t border-zinc-100 p-3">
-      <p className="text-xs text-zinc-500">by {by ?? "unknown"}</p>
-      <div className="flex gap-2">
+      <p className="truncate text-xs text-zinc-500">by {by ?? "unknown"}</p>
+      <div className="flex flex-wrap gap-2">
         {s.status !== "approved" && (
           <Button className="flex-1 py-2 text-sm" onClick={onApprove}><CheckIcon className="h-4 w-4" /> Approve +{missionPoints}</Button>
         )}
@@ -214,11 +214,11 @@ function ReviewControls({
       {more && (
         <div className="space-y-2">
           <div className="flex gap-2">
-            <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment to the team" className="py-2 text-sm" />
+            <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment to the team" className="min-w-0 py-2 text-sm" />
             <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => onComment(comment)}>Save</Button>
           </div>
           <div className="flex gap-2">
-            <Input type="number" value={bonus} onChange={(e) => setBonus(e.target.value)} placeholder="± points" className="py-2 text-sm" />
+            <Input type="number" value={bonus} onChange={(e) => setBonus(e.target.value)} placeholder="± points" className="min-w-0 py-2 text-sm" />
             <Button
               variant="secondary"
               className="px-3 py-2 text-sm"
@@ -274,7 +274,7 @@ function ReviewQueue({
   if (!current) return null;
 
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="mx-auto w-full min-w-0 max-w-2xl">
       <p className="mb-2 text-sm text-zinc-600">
         <span className="font-bold text-navy">{ordered.length}</span> waiting for review
       </p>
@@ -359,16 +359,17 @@ function QueueCard({
 
   const tilt = Math.max(-1, Math.min(1, dx / SWIPE));
   return (
-    <article className="overflow-hidden rounded-md border border-zinc-300 bg-white">
-      <header className="flex flex-wrap items-center gap-2 px-4 py-3">
-        {team && <TeamDot colour={team.colour} />}
-        <span className="font-bold">{team?.name ?? "Team"}</span>
-        <span className="text-sm text-zinc-500">by {by ?? "unknown"} · {timeAgo(s.created_at)}</span>
-        {mission && <PointsChip className="ml-auto">{mission.points} pts</PointsChip>}
-      </header>
+    <article className="min-w-0 overflow-hidden rounded-md border border-zinc-300 bg-white">
+      {/* Not a <header>: this is a card heading, and it wraps instead of pushing the card wider. */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-4 py-3">
+        {team && <TeamDot colour={team.colour} className="shrink-0" />}
+        <span className="min-w-0 font-bold wrap-anywhere">{team?.name ?? "Team"}</span>
+        <span className="min-w-0 text-sm text-zinc-500 wrap-anywhere">by {by ?? "unknown"} · {timeAgo(s.created_at)}</span>
+        {mission && <PointsChip className="ml-auto shrink-0">{mission.points} pts</PointsChip>}
+      </div>
       <div className="border-t border-zinc-200 px-4 py-2">
-        <p className="font-semibold">{mission?.title ?? "Mission"}</p>
-        {mission?.description && <p className="line-clamp-2 text-sm text-zinc-600">{mission.description}</p>}
+        <p className="font-semibold wrap-anywhere">{mission?.title ?? "Mission"}</p>
+        {mission?.description && <p className="line-clamp-2 text-sm text-zinc-600 wrap-anywhere">{mission.description}</p>}
       </div>
 
       <div
@@ -398,20 +399,20 @@ function QueueCard({
           {s.media_type === "photo" ? (
             src ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={src} alt={mission?.title ?? ""} draggable={false} onDoubleClick={onOpen} className="max-h-[60vh] w-full object-contain" />
+              <img src={src} alt={mission?.title ?? ""} draggable={false} onDoubleClick={onOpen} className="max-h-[60vh] w-full max-w-full object-contain" />
             ) : (
               <div className="flex h-72 items-center justify-center text-white/70"><Spinner /></div>
             )
           ) : s.media_type === "video" ? (
             src ? (
-              <video src={src} controls playsInline preload="metadata" className="max-h-[60vh] w-full bg-black" />
+              <video src={src} controls playsInline preload="metadata" className="max-h-[60vh] w-full max-w-full bg-black" />
             ) : (
               <div className="flex h-72 items-center justify-center text-white/70"><Spinner /></div>
             )
           ) : (
             <div className="flex min-h-48 flex-col justify-center px-6 py-10 text-white">
               <span className="text-xs font-bold uppercase tracking-wider text-white/60">Answer</span>
-              <p className="mt-1 text-2xl font-bold">{s.text_answer}</p>
+              <p className="mt-1 text-2xl font-bold wrap-anywhere">{s.text_answer}</p>
             </div>
           )}
         </div>
@@ -429,8 +430,8 @@ function QueueCard({
 
       <div className="space-y-3 p-4">
         <Input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Reason, shown to the team if you reject (optional)" className="py-2 text-sm" />
-        <div className="flex gap-2">
-          <Button variant="danger" className="flex-1" onClick={() => act("reject")} disabled={busy}>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="danger" className="min-w-0 flex-1" onClick={() => act("reject")} disabled={busy}>
             <XIcon className="h-5 w-5" /> Reject
           </Button>
           {canSkip && (
@@ -438,7 +439,7 @@ function QueueCard({
               Skip
             </Button>
           )}
-          <Button className="flex-1" onClick={() => act("approve")} loading={busy}>
+          <Button className="min-w-0 flex-1 whitespace-nowrap" onClick={() => act("approve")} loading={busy}>
             {!busy && <CheckIcon className="h-5 w-5" />} Approve +{mission?.points ?? 0}
           </Button>
         </div>

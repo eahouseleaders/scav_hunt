@@ -132,7 +132,8 @@ export default function HostMissions() {
       <ul className="space-y-2">
         {missions.map((m, i) => (
           <li key={m.id}>
-            <Card className="flex items-center gap-3">
+            {/* Phones: Edit and Delete drop to their own line so the title keeps the width. */}
+            <Card className="flex flex-wrap items-center gap-3">
               <input
                 type="checkbox"
                 checked={selected.has(m.id)}
@@ -166,8 +167,10 @@ export default function HostMissions() {
                   {inLibrary.has(m.id) && <Badge tone="brand">in library</Badge>}
                 </div>
               </div>
-              <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => setEditing(m)}>Edit</Button>
-              <Button variant="ghost" className="px-3 py-2 text-sm text-red-600" onClick={() => remove(m)}>Delete</Button>
+              <div className="flex w-full justify-end gap-2 sm:w-auto">
+                <Button variant="secondary" className="px-3 py-2 text-sm" onClick={() => setEditing(m)}>Edit</Button>
+                <Button variant="ghost" className="px-3 py-2 text-sm text-red-600" onClick={() => remove(m)}>Delete</Button>
+              </div>
             </Card>
           </li>
         ))}

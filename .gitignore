@@ -53,3 +53,4 @@ scripts/clerk-e2e-*.png
 
 # Google OAuth client downloads (never commit)
 client_secret_*.json
+scripts/layout-shots/

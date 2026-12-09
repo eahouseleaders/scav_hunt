@@ -126,8 +126,9 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
 
   return (
     <EventProvider value={value}>
-      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:max-w-3xl">
-        <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur">
+      {/* The bar spans the whole screen; its content lines up with the page column below. */}
+      <header className="sticky top-0 z-20 w-full border-b border-zinc-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto w-full max-w-lg md:max-w-3xl">
           <div className="flex items-center gap-3 px-4 py-2">
             <EALogo mark className="h-9" />
             <div className="min-w-0 flex-1 leading-tight">
@@ -142,7 +143,9 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
           {banner && <div className={`${banner.tone} px-4 py-1.5 text-center text-sm font-semibold text-white`}>{banner.text}</div>}
           <UploadQueueBanner pending={uploads.pending} active={uploads.active} />
           <BroadcastBanner broadcasts={value.broadcasts} />
-        </header>
+        </div>
+      </header>
+      <div className="mx-auto flex w-full min-w-0 max-w-lg flex-1 flex-col pb-[calc(5rem+env(safe-area-inset-bottom))] md:max-w-3xl">
         {children}
       </div>
       <TabBar eventId={eventId} />

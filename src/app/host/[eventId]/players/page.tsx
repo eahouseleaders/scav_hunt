@@ -42,10 +42,10 @@ export default function HostPlayers() {
   return (
     <main className="p-4">
       <div className="mb-3 flex items-center gap-3">
-        <h2 className="font-bold">
+        <h2 className="shrink-0 font-bold">
           {teamId ? `${list.length} of ${players.length}` : players.length} players
         </h2>
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="ml-auto max-w-xs py-2" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="ml-auto min-w-0 max-w-xs py-2" />
       </div>
       <div className="mb-3">
         <TeamFilter teams={teams} value={teamId} onChange={setTeamId} counts={perTeam} />
@@ -68,22 +68,22 @@ export default function HostPlayers() {
                   <Input
                     defaultValue={p.display_name}
                     onBlur={(e) => e.target.value.trim() !== p.display_name && patch(p, { display_name: e.target.value.trim() })}
-                    className="max-w-[200px] py-2 font-semibold"
+                    className="min-w-0 flex-1 basis-32 py-2 font-semibold sm:max-w-[200px] sm:flex-none"
                   />
                   <Badge>{p.is_guest ? "guest" : "signed in"}</Badge>
                   <span className="text-xs text-zinc-500">joined {timeAgo(p.joined_at)} · {byPlayer(p)} posts</span>
-                  <span className="ml-auto flex items-center gap-2">
-                    {team && <TeamDot colour={team.colour} />}
+                  <span className="flex w-full min-w-0 items-center gap-2 sm:ml-auto sm:w-auto">
+                    {team && <TeamDot colour={team.colour} className="shrink-0" />}
                     <select
                       value={p.team_id}
                       onChange={(e) => patch(p, { team_id: e.target.value })}
-                      className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm"
+                      className="min-w-0 flex-1 rounded-md border border-zinc-300 px-2 py-1.5 text-sm sm:max-w-56 sm:flex-none"
                     >
                       {teams.map((t) => (
                         <option key={t.id} value={t.id}>{t.name}</option>
                       ))}
                     </select>
-                    <Button variant="ghost" className="px-3 py-1.5 text-sm text-red-600" onClick={() => remove(p)}>Remove</Button>
+                    <Button variant="ghost" className="shrink-0 px-3 py-1.5 text-sm text-red-600" onClick={() => remove(p)}>Remove</Button>
                   </span>
                 </Card>
               </li>

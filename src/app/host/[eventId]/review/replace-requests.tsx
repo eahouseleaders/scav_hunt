@@ -61,7 +61,7 @@ export function ReplaceRequests({
         Replace requests <span className="text-sm font-normal text-zinc-500">({pending.length})</span>
       </h2>
       {error && <div className="mb-2"><ErrorBox>{error}</ErrorBox></div>}
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {pending.map((r) => {
           const s = submissions.find((x) => x.id === r.submission_id);
           const mission = missions.find((m) => m.id === r.mission_id);

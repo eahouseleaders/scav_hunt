@@ -84,7 +84,7 @@ export default function FeedPage() {
         {visible.length === 0 ? (
           <Empty art="camera" title="No posts yet" body="Be the first: complete a mission and it lands here for everyone." />
         ) : view === "list" ? (
-          <ul className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((s) => (
               <li key={s.id}>
                 <FeedPost {...common(s)} />

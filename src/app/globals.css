@@ -31,8 +31,20 @@
   --color-navy-800: #0b3a54;
 }
 
+/*
+ * Safety net for phones: one element wider than the screen must never make the page scroll
+ * sideways, because mobile browsers then zoom the whole page out and all text turns tiny.
+ * "clip" (not "hidden") keeps the sticky headers working.
+ */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   font-family: var(--font-sans);
+  /* A long word with no spaces (a URL, a pasted code) wraps instead of pushing its box wider. */
+  overflow-wrap: break-word;
 }
 
 h1,

@@ -70,7 +70,8 @@ export function HostShell({ eventId, children }: { eventId: string; children: Re
       }}
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4">
-        <h1 className="min-w-0 truncate text-xl font-black">{event.data.name}</h1>
+        {/* On phones the name takes its own line (two at most); status, code and the link share the next. */}
+        <h1 className="line-clamp-2 w-full min-w-0 text-xl font-black wrap-anywhere sm:w-auto sm:truncate">{event.data.name}</h1>
         <Badge tone={event.data.status === "live" ? "green" : event.data.status === "ended" ? "zinc" : "amber"}>
           {event.data.status}
         </Badge>

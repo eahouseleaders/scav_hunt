@@ -103,7 +103,7 @@ export default function HostHome() {
   if (events.isPending) return <HostHomeSkeleton />;
 
   return (
-    <main className="grid gap-6 p-4 md:grid-cols-[1fr_320px]">
+    <main className="grid grid-cols-1 gap-6 p-4 md:grid-cols-[minmax(0,1fr)_320px]">
       <section>
         <h1 className="mb-3 text-2xl font-black">Your events</h1>
         {events.data?.length === 0 && <p className="text-zinc-500">No events yet. Create one on the right.</p>}

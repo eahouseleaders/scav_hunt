@@ -70,7 +70,7 @@ export function Hero({
   if (image) {
     return (
       <section className="bg-navy text-white">
-        <div className="mx-auto grid max-w-5xl sm:grid-cols-2">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 sm:grid-cols-2">
           <div className={cx("flex flex-col justify-center gap-3 px-6 sm:px-10", compact ? "py-7 sm:py-10" : "py-12 sm:py-20")}>{heading}</div>
           <div className="relative h-44 sm:h-auto sm:min-h-56">
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -199,12 +199,12 @@ export function Sheet({
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center bg-navy/70 sm:items-center" onClick={onClose}>
       <div
-        className="max-h-[92vh] w-full overflow-y-auto rounded-t-lg bg-white sm:rounded-md p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:max-w-lg"
+        className="max-h-[92vh] w-full min-w-0 overflow-y-auto rounded-t-lg bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] wrap-anywhere sm:max-w-lg sm:rounded-md"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100" aria-label="Close">
+        <div className="mb-3 flex items-start justify-between gap-2">
+          <h2 className="min-w-0 text-lg font-bold">{title}</h2>
+          <button onClick={onClose} className="shrink-0 rounded-md p-2 text-zinc-500 hover:bg-zinc-100" aria-label="Close">
             <XIcon className="h-5 w-5" />
           </button>
         </div>
@@ -215,5 +215,5 @@ export function Sheet({
 }
 
 export function TeamDot({ colour, className }: { colour: string; className?: string }) {
-  return <span className={cx("inline-block h-3 w-3 rounded-full", className)} style={{ background: colour }} />;
+  return <span className={cx("inline-block h-3 w-3 shrink-0 rounded-full", className)} style={{ background: colour }} />;
 }

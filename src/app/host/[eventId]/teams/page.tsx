@@ -43,8 +43,8 @@ export default function HostTeams() {
   }
 
   return (
-    <main className="grid gap-4 p-4 md:grid-cols-[1fr_320px]">
-      <section className="space-y-2">
+    <main className="grid grid-cols-1 gap-4 p-4 md:grid-cols-[minmax(0,1fr)_320px]">
+      <section className="min-w-0 space-y-2">
         {teams.length === 0 && <p className="text-zinc-500">No teams yet. Players can&apos;t join until there is at least one.</p>}
         {teams.map((t) => (
           <TeamCard key={t.id} team={t} members={players.filter((p) => p.team_id === t.id).length} onToast={setToast} />
@@ -117,15 +117,18 @@ function TeamCard({ team, members, onToast }: { team: TeamRow; members: number; 
 
   return (
     <Card>
-      <div className="flex items-center gap-3">
-        <TeamDot colour={team.colour} className="h-5 w-5" />
-        <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} className="max-w-xs font-semibold" />
-        <span className="text-sm text-zinc-500">{members} players</span>
-        <Button variant="ghost" className="ml-auto px-3 py-2 text-sm text-red-600" onClick={remove}>Delete</Button>
+      {/* Phones: the name gets the full first line; the player count and Delete share the next. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <TeamDot colour={team.colour} className="h-5 w-5 shrink-0" />
+        <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} aria-label="Team name" className="min-w-0 flex-1 basis-40 font-semibold sm:max-w-xs" />
+        <div className="flex w-full items-center justify-between gap-3 sm:contents">
+          <span className="text-sm text-zinc-500">{members} player{members === 1 ? "" : "s"}</span>
+          <Button variant="ghost" className="-my-1 px-3 py-2 text-sm text-red-600 sm:ml-auto" onClick={remove}>Delete</Button>
+        </div>
       </div>
-      <form onSubmit={setPassword} className="mt-3 flex gap-2">
-        <Input value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New team password" minLength={4} autoComplete="off" className="max-w-xs" />
-        <Button type="submit" variant="secondary" disabled={pw.length < 4}>Set password</Button>
+      <form onSubmit={setPassword} className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <Input value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New team password" minLength={4} autoComplete="off" className="min-w-0 sm:max-w-xs" />
+        <Button type="submit" variant="secondary" className="shrink-0" disabled={pw.length < 4}>Set password</Button>
       </form>
       {error && <div className="mt-2"><ErrorBox>{error}</ErrorBox></div>}
     </Card>

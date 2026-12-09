@@ -118,15 +118,15 @@ export default function MissionsPage() {
           body={tab === "remaining" ? "Your team has completed every mission." : "Complete a mission and it shows up here."}
         />
       ) : (
-        <ul className="grid gap-3 p-4 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 p-4 md:grid-cols-2">
           {list.map((m) => {
             const s = mySubmissionByMission.get(m.id);
             const locked = s ? null : lockedReason(m);
             return (
-              <li key={m.id} className={locked ? "opacity-80" : undefined}>
+              <li key={m.id} className={cx("min-w-0", locked && "opacity-80")}>
                 <button
                   onClick={() => setOpen(m)}
-                  className="flex h-full w-full flex-col overflow-hidden rounded-md bg-white text-left shadow-sm ring-1 ring-zinc-300 active:bg-zinc-50"
+                  className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-md bg-white text-left shadow-sm ring-1 ring-zinc-300 active:bg-zinc-50"
                 >
                   {m.cover_url && (
                     <span className="relative block aspect-[16/9] w-full bg-zinc-100">
@@ -139,11 +139,11 @@ export default function MissionsPage() {
                       )}
                     </span>
                   )}
-                  <span className="flex flex-1 items-start gap-3 p-4">
+                  <span className="flex w-full min-w-0 flex-1 items-start gap-3 p-4">
                     <TypeIcon type={m.type} />
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 block font-semibold">{m.title}</span>
-                      <span className="mt-0.5 line-clamp-2 block text-sm text-zinc-500">{m.description}</span>
+                      <span className="line-clamp-2 block wrap-anywhere font-semibold">{m.title}</span>
+                      <span className="mt-0.5 line-clamp-2 block wrap-anywhere text-sm text-zinc-500">{m.description}</span>
                       <span className="mt-1.5 block text-xs font-semibold text-brand-700">{howTo(m)}</span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
@@ -160,8 +160,8 @@ export default function MissionsPage() {
                     </span>
                   </span>
                   {locked && (
-                    <span className="flex items-center gap-1.5 border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-xs font-semibold text-zinc-600">
-                      <LockIcon className="h-3.5 w-3.5 shrink-0" /> {locked}
+                    <span className="flex w-full min-w-0 items-center gap-1.5 border-t border-zinc-200 bg-zinc-50 px-4 py-2 text-xs font-semibold text-zinc-600">
+                      <LockIcon className="h-3.5 w-3.5 shrink-0" /> <span className="min-w-0 wrap-anywhere">{locked}</span>
                     </span>
                   )}
                 </button>
