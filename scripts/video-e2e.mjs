@@ -90,6 +90,8 @@ await page.getByRole("button", { name: /Record with your camera/ }).click();
 const fcA = await chooserA;
 console.log("camera button opens a capture input:", await fcA.element().getAttribute("capture"));
 await fcA.setFiles(fileA);
+// Phones that can compress show the clip first; send it whole.
+await page.getByRole("button", { name: "Send this video" }).click({ timeout: 15000 }).catch(() => {});
 const rec = await outcome("record", "Team chant");
 await page.screenshot({ path: SCR + "video-record-end.png" });
 
@@ -102,7 +104,7 @@ console.log("generated clip:", b64.mime);
 await openMission("VIDEO-TEST upload");
 const chooser = page.waitForEvent("filechooser", { timeout: 10000 });
 await page.getByRole("button", { name: /Choose a video/ }).click().catch((e) => console.log("no choose button:", e.message.split("\n")[0]));
-try { (await chooser).setFiles(file); await outcome("choose-file", "VIDEO-TEST upload"); } catch (e) { console.log("file chooser:", e.message.split("\n")[0]); }
+try { await (await chooser).setFiles(file); await page.getByRole("button", { name: "Send this video" }).click({ timeout: 15000 }).catch(() => {}); await outcome("choose-file", "VIDEO-TEST upload"); } catch (e) { console.log("file chooser:", e.message.split("\n")[0]); }
 await page.screenshot({ path: SCR + "video-file-end.png" });
 
 console.log("\nlog:\n  " + (log.join("\n  ") || "(nothing)"));

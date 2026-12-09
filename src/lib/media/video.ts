@@ -20,6 +20,38 @@ export interface CompressedVideo {
   ext: "mp4" | "webm";
 }
 
+/** The part of a clip to keep, in seconds from its start. */
+export interface TrimWindow {
+  start: number;
+  end: number;
+}
+
+/** Shortest clip the trim step lets a player keep. */
+export const TRIM_MIN_SECONDS = 1;
+
+/**
+ * Makes a trim window safe to hand to the encoder: inside the clip, at least
+ * TRIM_MIN_SECONDS long where the clip allows, and never longer than VIDEO_MAX_SECONDS.
+ * `moved` says which end the player dragged, so the other end is the one that gives way.
+ */
+export function clampTrim(w: TrimWindow, durationS: number, moved: "start" | "end" = "end"): TrimWindow {
+  const d = Math.max(0, durationS);
+  const min = Math.min(TRIM_MIN_SECONDS, d);
+  let start = Math.min(Math.max(0, w.start), d);
+  let end = Math.min(Math.max(0, w.end), d);
+  if (moved === "start") {
+    start = Math.min(start, d - min);
+    if (end - start < min) end = start + min;
+    if (end - start > VIDEO_MAX_SECONDS) end = start + VIDEO_MAX_SECONDS;
+  } else {
+    end = Math.max(end, min);
+    if (end - start < min) start = end - min;
+    if (end - start > VIDEO_MAX_SECONDS) start = end - VIDEO_MAX_SECONDS;
+  }
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return { start: round(Math.max(0, start)), end: round(Math.min(d, end)) };
+}
+
 export class VideoTooLongError extends UserError {
   constructor(public readonly durationS: number) {
     super(`That video is ${Math.round(durationS)} s. Trim it to ${VIDEO_MAX_SECONDS} s or less.`);
@@ -146,21 +178,27 @@ export async function canTranscode(): Promise<boolean> {
  * Transcode on the phone to 720p H.264 / AAC MP4 at ~1.5 Mbps.
  * Hardware-accelerated through WebCodecs; a 20 s clip takes a few seconds.
  * Re-encoding also strips the original file's metadata.
+ *
+ * With `trim`, only that part of the clip is kept, so the clip itself may be any length.
+ * Without it, a clip longer than the limit is refused.
  */
 export async function compressVideo(
   file: Blob,
   onProgress?: (pct: number) => void,
   givenPoster?: Blob | null,
+  trim?: TrimWindow,
 ): Promise<CompressedVideo> {
   const probed = await probeDuration(file);
-  if (Number.isFinite(probed) && probed > VIDEO_MAX_SECONDS_TOLERANCE) {
+  if (!trim && Number.isFinite(probed) && probed > VIDEO_MAX_SECONDS_TOLERANCE) {
     throw new VideoTooLongError(probed);
   }
 
   const { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } = await loadMediabunny();
   const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
   const durationS = Number.isFinite(probed) ? probed : await input.computeDuration();
-  if (durationS > VIDEO_MAX_SECONDS_TOLERANCE) throw new VideoTooLongError(durationS);
+  if (!trim && durationS > VIDEO_MAX_SECONDS_TOLERANCE) throw new VideoTooLongError(durationS);
+  // The window is clamped again here, so the 20 s cap holds whatever the caller passes.
+  const keep = trim ? clampTrim(trim, durationS) : { start: 0, end: Math.min(durationS, VIDEO_MAX_SECONDS) };
 
   const output = new Output({
     format: new Mp4OutputFormat({ fastStart: "in-memory" }),
@@ -185,7 +223,7 @@ export async function compressVideo(
       numberOfChannels: 1,
       forceTranscode: true,
     },
-    trim: { start: 0, end: Math.min(durationS, VIDEO_MAX_SECONDS) },
+    trim: keep,
     tags: {},
     showWarnings: false,
   });
@@ -203,7 +241,7 @@ export async function compressVideo(
   }
 
   const poster = givenPoster ?? (await posterFor(video));
-  return { video, poster, durationS: Math.min(durationS, VIDEO_MAX_SECONDS), ext: "mp4" };
+  return { video, poster, durationS: Math.min(keep.end - keep.start, VIDEO_MAX_SECONDS), ext: "mp4" };
 }
 
 /**
@@ -224,9 +262,10 @@ export async function wrapRecordedClip(blob: Blob, durationS: number, givenPoste
  * A video chosen or shot with the phone's own camera app. Transcoded when the phone
  * can (WebCodecs); otherwise an MP4/WebM that is already short and small enough is
  * uploaded as it is, so phones without WebCodecs can still take part.
+ * `trim` only applies on phones that can transcode; the others can't cut a clip.
  */
-export async function prepareVideoFile(file: Blob, onProgress?: (pct: number) => void): Promise<CompressedVideo> {
-  if (await canTranscode()) return compressVideo(file, onProgress);
+export async function prepareVideoFile(file: Blob, onProgress?: (pct: number) => void, trim?: TrimWindow): Promise<CompressedVideo> {
+  if (await canTranscode()) return compressVideo(file, onProgress, undefined, trim);
   const type = file.type.toLowerCase();
   if (!/mp4|webm/.test(type)) {
     throw new UserError("This phone can't convert that video. Record it in the app, or use an MP4 under 10 MB.");
