@@ -13,6 +13,7 @@ import type { SubmissionRow } from "@/lib/types";
 import { Button, Empty, ErrorBox, Input, PointsChip, Spinner, TeamDot, cx } from "@/components/ui";
 import { CheckIcon, GridIcon, InboxIcon, XIcon } from "@/components/icons";
 import { timeAgo } from "@/lib/format";
+import { doneByAllTeams } from "@/lib/missions";
 import type { MissionRow, PlayerRow, TeamRow } from "@/lib/types";
 
 type Filter = "pending" | "all" | "approved" | "rejected" | "hidden";
@@ -29,16 +30,33 @@ export default function HostReview() {
   );
   const [error, setError] = useState<string | null>(null);
   const viewer = useViewer();
+  const [byPoints, setByPoints] = useState(false);
+  const [onlyAllDone, setOnlyAllDone] = useState(false);
+  const missionById = useMemo(() => new Map(missions.map((m) => [m.id, m])), [missions]);
+  // Always worked out from every team's submissions, whichever team is picked above.
+  const allDone = useMemo(() => doneByAllTeams(missions, submissions, teams), [missions, submissions, teams]);
+  const inAllDone = useMemo(() => forTeam.filter((s) => allDone.has(s.mission_id)), [forTeam, allDone]);
 
+  // Team, then "done by all teams", then status, then the order.
   const list = useMemo(() => {
-    switch (filter) {
-      case "pending": return forTeam.filter((s) => s.status === "pending");
-      case "approved": return forTeam.filter((s) => s.status === "approved");
-      case "rejected": return forTeam.filter((s) => s.status === "rejected");
-      case "hidden": return forTeam.filter((s) => s.hidden);
-      default: return forTeam;
-    }
-  }, [forTeam, filter]);
+    const base = onlyAllDone ? inAllDone : forTeam;
+    const byStatus = (() => {
+      switch (filter) {
+        case "pending": return base.filter((s) => s.status === "pending");
+        case "approved": return base.filter((s) => s.status === "approved");
+        case "rejected": return base.filter((s) => s.status === "rejected");
+        case "hidden": return base.filter((s) => s.hidden);
+        default: return base;
+      }
+    })();
+    if (!byPoints) return byStatus;
+    const points = (s: SubmissionRow) => missionById.get(s.mission_id)?.points ?? 0;
+    // Highest-value missions first; ties keep the usual order.
+    return byStatus
+      .map((s, i) => ({ s, i }))
+      .sort((a, b) => points(b.s) - points(a.s) || a.i - b.i)
+      .map((x) => x.s);
+  }, [forTeam, inAllDone, onlyAllDone, filter, byPoints, missionById]);
 
   const { data: urls } = useSignedUrls(list.map((s) => s.thumb_path));
   const requested = useOverrideRequests(event.id);
@@ -47,7 +65,6 @@ export default function HostReview() {
       .filter((r) => r.status === "pending")
       .map((r) => submissions.find((s) => s.id === r.submission_id)?.thumb_path ?? null),
   );
-  const missionById = useMemo(() => new Map(missions.map((m) => [m.id, m])), [missions]);
   const teamById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
   const playerById = useMemo(() => new Map(players.map((p) => [p.user_id, p])), [players]);
 
@@ -83,12 +100,13 @@ export default function HostReview() {
     refresh();
   }
 
+  const counted = onlyAllDone ? inAllDone : forTeam;
   const counts = {
-    pending: forTeam.filter((s) => s.status === "pending").length,
-    all: forTeam.length,
-    approved: forTeam.filter((s) => s.status === "approved").length,
-    rejected: forTeam.filter((s) => s.status === "rejected").length,
-    hidden: forTeam.filter((s) => s.hidden).length,
+    pending: counted.filter((s) => s.status === "pending").length,
+    all: counted.length,
+    approved: counted.filter((s) => s.status === "approved").length,
+    rejected: counted.filter((s) => s.status === "rejected").length,
+    hidden: counted.filter((s) => s.hidden).length,
   };
 
   return (
@@ -124,6 +142,22 @@ export default function HostReview() {
             </button>
           </div>
         )}
+      </div>
+      <div className="mb-3 flex flex-wrap gap-1">
+        <button
+          onClick={() => setByPoints((v) => !v)}
+          aria-pressed={byPoints}
+          className={cx("rounded-md px-3 py-1.5 text-sm font-bold", byPoints ? "bg-navy text-white" : "bg-white ring-1 ring-zinc-200")}
+        >
+          Most points first
+        </button>
+        <button
+          onClick={() => setOnlyAllDone((v) => !v)}
+          aria-pressed={onlyAllDone}
+          className={cx("rounded-md px-3 py-1.5 text-sm font-bold", onlyAllDone ? "bg-navy text-white" : "bg-white ring-1 ring-zinc-200")}
+        >
+          Missions done by all teams ({inAllDone.length})
+        </button>
       </div>
       {error && <div className="mb-3"><ErrorBox>{error}</ErrorBox></div>}
       <ReplaceRequests teamId={teamId} urls={requestUrls} onOpen={viewer.open} />

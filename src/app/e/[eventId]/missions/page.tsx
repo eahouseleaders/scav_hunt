@@ -8,6 +8,8 @@ import { CountUp, ProgressRing } from "@/components/stats";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CameraIcon, LockIcon, PencilIcon, VideoIcon } from "@/components/icons";
 import { VIDEO_MAX_SECONDS } from "@/lib/media/video";
+import { sortByPointsDesc } from "@/lib/missions";
+import { useLocalFlag } from "@/lib/local-flag";
 import type { MissionRow } from "@/lib/types";
 
 const typeIcon: Record<MissionRow["type"], React.ComponentType<{ className?: string }>> = {
@@ -45,6 +47,8 @@ export default function MissionsPage() {
   };
   const [tab, setTab] = useState<"remaining" | "completed">("remaining");
   const [open, setOpen] = useState<MissionRow | null>(null);
+  // Remembered on this phone. Applies to both tabs.
+  const [byPoints, setByPoints] = useLocalFlag("scav:missions-by-points");
 
   const { remaining, completed, points } = useMemo(() => {
     const remaining: MissionRow[] = [];
@@ -60,7 +64,10 @@ export default function MissionsPage() {
     return { remaining, completed, points };
   }, [missions, mySubmissionByMission]);
 
-  const list = tab === "remaining" ? remaining : completed;
+  const list = useMemo(() => {
+    const shown = tab === "remaining" ? remaining : completed;
+    return byPoints ? sortByPointsDesc(shown) : shown;
+  }, [tab, remaining, completed, byPoints]);
 
   return (
     <main className="flex flex-1 flex-col">
@@ -111,6 +118,29 @@ export default function MissionsPage() {
         ))}
       </div>
 
+      {list.length > 1 && (
+        <div className="flex items-center justify-end gap-2 px-4 pt-3 text-sm">
+          <span className="text-zinc-500">Sort</span>
+          <div className="flex overflow-hidden rounded-md ring-1 ring-zinc-300" role="group" aria-label="Mission order">
+            {(
+              [
+                [false, "Default order"],
+                [true, "Most points"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={label}
+                onClick={() => setByPoints(value)}
+                aria-pressed={byPoints === value}
+                className={cx("px-3 py-1.5 font-semibold", byPoints === value ? "bg-navy text-white" : "bg-white text-zinc-600")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {list.length === 0 ? (
         <Empty
           art={tab === "remaining" ? "trophy" : "missions"}
@@ -129,7 +159,7 @@ export default function MissionsPage() {
                   className="flex h-full w-full min-w-0 flex-col overflow-hidden rounded-md bg-white text-left shadow-sm ring-1 ring-zinc-300 active:bg-zinc-50"
                 >
                   {m.cover_url && (
-                    <span className="relative block aspect-[16/9] w-full bg-zinc-100">
+                    <span className="relative block aspect-[16/9] w-full shrink-0 overflow-hidden bg-zinc-100">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={m.cover_url} alt="" loading="lazy" className="h-full w-full object-cover" />
                       {locked && (

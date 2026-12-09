@@ -11,6 +11,7 @@ import { Badge, Button, Card, ErrorBox, Input, Label, Sheet, Toast, cx } from "@
 import { CoverPicker } from "@/components/cover-picker";
 import { ImageIcon, LockIcon } from "@/components/icons";
 import { copyCover, removeCover } from "@/lib/media/cover";
+import { doneByAllTeams, sortByPointsDesc } from "@/lib/missions";
 
 type Draft = {
   title: string;
@@ -41,7 +42,17 @@ const blank: Draft = {
 };
 
 export default function HostMissions() {
-  const { identity, event, missions, submissions, refresh } = useHost();
+  const { identity, event, missions, submissions, teams, refresh } = useHost();
+  // View options only: they never change the saved order (sort_order).
+  const [byPoints, setByPoints] = useState(false);
+  const [onlyAllDone, setOnlyAllDone] = useState(false);
+  const allDone = useMemo(() => doneByAllTeams(missions, submissions, teams), [missions, submissions, teams]);
+  const shown = useMemo(() => {
+    const list = onlyAllDone ? missions.filter((m) => allDone.has(m.id)) : missions;
+    return byPoints ? sortByPointsDesc(list) : list;
+  }, [missions, allDone, onlyAllDone, byPoints]);
+  // Moving a mission up or down only makes sense in the saved order with nothing filtered out.
+  const canReorder = !byPoints && !onlyAllDone;
   const [editing, setEditing] = useState<MissionRow | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -128,9 +139,40 @@ export default function HostMissions() {
           )}
         </div>
       )}
+      {missions.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm">
+          <div className="flex overflow-hidden rounded-md ring-1 ring-zinc-300" role="group" aria-label="Mission order">
+            {(
+              [
+                [false, "Default order"],
+                [true, "Most points"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={label}
+                onClick={() => setByPoints(value)}
+                aria-pressed={byPoints === value}
+                className={cx("px-3 py-1.5 font-bold", byPoints === value ? "bg-navy text-white" : "bg-white text-zinc-600")}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() => setOnlyAllDone((v) => !v)}
+            aria-pressed={onlyAllDone}
+            className={cx("rounded-md px-3 py-1.5 font-bold", onlyAllDone ? "bg-navy text-white" : "bg-white text-zinc-600 ring-1 ring-zinc-200")}
+          >
+            Done by all teams ({allDone.size})
+          </button>
+        </div>
+      )}
       {error && <ErrorBox>{error}</ErrorBox>}
+      {missions.length > 0 && shown.length === 0 && (
+        <p className="py-6 text-center text-sm text-zinc-500">No mission has been done by every team yet.</p>
+      )}
       <ul className="space-y-2">
-        {missions.map((m, i) => (
+        {shown.map((m) => (
           <li key={m.id}>
             {/* Phones: Edit and Delete drop to their own line so the title keeps the width. */}
             <Card className="flex flex-wrap items-center gap-3">
@@ -141,10 +183,12 @@ export default function HostMissions() {
                 aria-label={`Select ${m.title}`}
                 className="h-4 w-4 shrink-0"
               />
-              <div className="flex flex-col text-zinc-400">
-                <button onClick={() => move(m, -1)} disabled={i === 0} className="disabled:opacity-20">▲</button>
-                <button onClick={() => move(m, 1)} disabled={i === missions.length - 1} className="disabled:opacity-20">▼</button>
-              </div>
+              {canReorder && (
+                <div className="flex flex-col text-zinc-400">
+                  <button onClick={() => move(m, -1)} disabled={m.id === missions[0]?.id} aria-label={`Move ${m.title} up`} className="disabled:opacity-20">▲</button>
+                  <button onClick={() => move(m, 1)} disabled={m.id === missions[missions.length - 1]?.id} aria-label={`Move ${m.title} down`} className="disabled:opacity-20">▼</button>
+                </div>
+              )}
               <div className="hidden aspect-[16/9] w-24 shrink-0 items-center justify-center overflow-hidden rounded-md bg-zinc-100 text-zinc-400 sm:flex">
                 {m.cover_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -163,7 +207,7 @@ export default function HostMissions() {
                   {m.capture_only && <Badge>camera only</Badge>}
                   {m.release_at && new Date(m.release_at) > new Date() && <Badge tone="zinc">scheduled</Badge>}
                   {(m.unlock_after_mission_id || m.unlock_at_points != null) && <Badge tone="zinc"><span className="inline-flex items-center gap-1"><LockIcon className="h-3 w-3" /> unlockable</span></Badge>}
-                  <Badge tone="green">{countFor(m.id)} done</Badge>
+                  <Badge tone="green">{allDone.has(m.id) ? "all teams done" : `${countFor(m.id)} done`}</Badge>
                   {inLibrary.has(m.id) && <Badge tone="brand">in library</Badge>}
                 </div>
               </div>
