@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHost } from "@/components/host-context";
+import { CopyIcon } from "@/components/icons";
 import { errorMessage } from "@/lib/format";
 import type { TeamRow } from "@/lib/types";
 import { Button, Card, ErrorBox, Input, Label, TeamDot, Toast } from "@/components/ui";
@@ -19,6 +21,24 @@ export default function HostTeams() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Readable copies of the team passwords. Only hosts can read this table. A team whose
+  // password was set before the copies existed has no row until a host sets it again.
+  const qc = useQueryClient();
+  const passwordsKey = ["team-passwords", event.id];
+  const passwords = useQuery({
+    // The team list is part of the key, so a team added a moment ago gets its password loaded too.
+    queryKey: [...passwordsKey, teams.map((t) => t.id).join(",")],
+    queryFn: async () => {
+      const { data, error } = await identity.supabase
+        .from("team_passwords")
+        .select("team_id, password")
+        .in("team_id", teams.map((t) => t.id));
+      if (error) throw error;
+      return new Map((data as { team_id: string; password: string }[]).map((r) => [r.team_id, r.password]));
+    },
+  });
+  const refreshPasswords = () => qc.invalidateQueries({ queryKey: passwordsKey });
+
   async function create(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -35,6 +55,7 @@ export default function HostTeams() {
       setPassword("");
       setColour(palette[(teams.length + 1) % palette.length]);
       refresh();
+      void refreshPasswords();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -47,7 +68,15 @@ export default function HostTeams() {
       <section className="min-w-0 space-y-2">
         {teams.length === 0 && <p className="text-zinc-500">No teams yet. Players can&apos;t join until there is at least one.</p>}
         {teams.map((t) => (
-          <TeamCard key={t.id} team={t} members={players.filter((p) => p.team_id === t.id).length} onToast={setToast} />
+          <TeamCard
+            key={t.id}
+            team={t}
+            members={players.filter((p) => p.team_id === t.id).length}
+            onToast={setToast}
+            // undefined: not loaded, or the table isn't there yet (migration not applied). null: no copy saved.
+            password={passwords.isSuccess ? (passwords.data.get(t.id) ?? null) : undefined}
+            onPasswordSet={refreshPasswords}
+          />
         ))}
       </section>
       <aside>
@@ -88,10 +117,23 @@ export default function HostTeams() {
   );
 }
 
-function TeamCard({ team, members, onToast }: { team: TeamRow; members: number; onToast: (m: string) => void }) {
+function TeamCard({
+  team,
+  members,
+  onToast,
+  password,
+  onPasswordSet,
+}: {
+  team: TeamRow;
+  members: number;
+  onToast: (m: string) => void;
+  password: string | null | undefined;
+  onPasswordSet: () => void;
+}) {
   const { identity, refresh } = useHost();
   const [name, setName] = useState(team.name);
   const [pw, setPw] = useState("");
+  const [shown, setShown] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function rename() {
@@ -106,6 +148,7 @@ function TeamCard({ team, members, onToast }: { team: TeamRow; members: number; 
     const { error } = await identity.supabase.rpc("set_team_password", { p_team_id: team.id, p_password: pw });
     if (error) return setError(errorMessage(error));
     setPw("");
+    onPasswordSet();
     onToast("Password updated ");
   }
   async function remove() {
@@ -126,6 +169,31 @@ function TeamCard({ team, members, onToast }: { team: TeamRow; members: number; 
           <Button variant="ghost" className="-my-1 px-3 py-2 text-sm text-red-600 sm:ml-auto" onClick={remove}>Delete</Button>
         </div>
       </div>
+      {password !== undefined && (
+        <div className="mt-3">
+          <p className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-500">Team password</p>
+          {password === null ? (
+            <p className="rounded-md bg-zinc-100 px-3 py-2 text-sm text-zinc-600">Not saved. Set it again to see it here.</p>
+          ) : (
+            <div className="flex items-center gap-2">
+              <code className="min-w-0 flex-1 truncate rounded-md bg-zinc-100 px-3 py-2 font-mono text-sm" aria-label={shown ? undefined : "Hidden password"}>
+                {shown ? password : "•".repeat(Math.min(password.length, 18))}
+              </code>
+              <Button variant="ghost" className="shrink-0 px-3 py-2 text-sm" onClick={() => setShown((v) => !v)}>
+                {shown ? "Hide" : "Show"}
+              </Button>
+              <Button
+                variant="ghost"
+                className="shrink-0 px-2 py-2"
+                aria-label={`Copy ${team.name} password`}
+                onClick={() => navigator.clipboard?.writeText(password).then(() => onToast(`Copied ${team.name} password`))}
+              >
+                <CopyIcon className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
       <form onSubmit={setPassword} className="mt-3 flex flex-col gap-2 sm:flex-row">
         <Input value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New team password" minLength={4} autoComplete="off" className="min-w-0 sm:max-w-xs" />
         <Button type="submit" variant="secondary" className="shrink-0" disabled={pw.length < 4}>Set password</Button>
