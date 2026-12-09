@@ -22,6 +22,36 @@ function subscribe(cb: () => void) {
 }
 
 /**
+ * One choice from a fixed list, kept in localStorage ("how does this phone sort missions?").
+ * Anything unknown or missing reads as `fallback`, as does the server render.
+ */
+export function useLocalChoice<T extends string>(key: string, options: readonly T[], fallback: T): [T, (value: T) => void] {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const set = useCallback(
+    (v: T) => {
+      try {
+        localStorage.setItem(key, v);
+      } catch {
+        /* private mode: the choice just won't stick */
+      }
+      window.dispatchEvent(new Event(EVENT));
+    },
+    [key],
+  );
+  return [options.includes(raw as T) ? (raw as T) : fallback, set];
+}
+
+/**
  * A yes/no flag kept in localStorage ("has this phone seen the intro?").
  * Reads as `true` on the server so a one-time banner never flashes during hydration.
  */

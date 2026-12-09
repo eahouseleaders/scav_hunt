@@ -227,6 +227,7 @@ function Stats() {
           <span>now</span>
         </div>
       </Card>
+      <p className="mt-6 text-left text-xs text-zinc-400">Created by Victor Lim ESS2026</p>
     </section>
   );
 }

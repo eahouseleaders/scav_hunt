@@ -8,8 +8,9 @@ import { CountUp, ProgressRing } from "@/components/stats";
 import { InstallPrompt } from "@/components/install-prompt";
 import { CameraIcon, LockIcon, PencilIcon, VideoIcon } from "@/components/icons";
 import { VIDEO_MAX_SECONDS } from "@/lib/media/video";
-import { sortByPointsDesc } from "@/lib/missions";
-import { useLocalFlag } from "@/lib/local-flag";
+import { MISSION_SORTS, sortMissions } from "@/lib/missions";
+import { MissionSortToggle } from "@/components/mission-sort";
+import { useLocalChoice } from "@/lib/local-flag";
 import type { MissionRow } from "@/lib/types";
 
 const typeIcon: Record<MissionRow["type"], React.ComponentType<{ className?: string }>> = {
@@ -48,7 +49,7 @@ export default function MissionsPage() {
   const [tab, setTab] = useState<"remaining" | "completed">("remaining");
   const [open, setOpen] = useState<MissionRow | null>(null);
   // Remembered on this phone. Applies to both tabs.
-  const [byPoints, setByPoints] = useLocalFlag("scav:missions-by-points");
+  const [sort, setSort] = useLocalChoice("scav:missions-sort", MISSION_SORTS, "default");
 
   const { remaining, completed, points } = useMemo(() => {
     const remaining: MissionRow[] = [];
@@ -66,8 +67,8 @@ export default function MissionsPage() {
 
   const list = useMemo(() => {
     const shown = tab === "remaining" ? remaining : completed;
-    return byPoints ? sortByPointsDesc(shown) : shown;
-  }, [tab, remaining, completed, byPoints]);
+    return sortMissions(shown, sort);
+  }, [tab, remaining, completed, sort]);
 
   return (
     <main className="flex flex-1 flex-col">
@@ -119,25 +120,9 @@ export default function MissionsPage() {
       </div>
 
       {list.length > 1 && (
-        <div className="flex items-center justify-end gap-2 px-4 pt-3 text-sm">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-4 pt-3 text-sm">
           <span className="text-zinc-500">Sort</span>
-          <div className="flex overflow-hidden rounded-md ring-1 ring-zinc-300" role="group" aria-label="Mission order">
-            {(
-              [
-                [false, "Default order"],
-                [true, "Most points"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={label}
-                onClick={() => setByPoints(value)}
-                aria-pressed={byPoints === value}
-                className={cx("px-3 py-1.5 font-semibold", byPoints === value ? "bg-navy text-white" : "bg-white text-zinc-600")}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <MissionSortToggle value={sort} onChange={setSort} />
         </div>
       )}
 

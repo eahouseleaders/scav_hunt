@@ -11,7 +11,8 @@ import { Badge, Button, Card, ErrorBox, Input, Label, Sheet, Toast, cx } from "@
 import { CoverPicker } from "@/components/cover-picker";
 import { ImageIcon, LockIcon } from "@/components/icons";
 import { copyCover, removeCover } from "@/lib/media/cover";
-import { doneByAllTeams, sortByPointsDesc } from "@/lib/missions";
+import { doneByAllTeams, sortMissions, type MissionSort } from "@/lib/missions";
+import { MissionSortToggle } from "@/components/mission-sort";
 
 type Draft = {
   title: string;
@@ -44,15 +45,15 @@ const blank: Draft = {
 export default function HostMissions() {
   const { identity, event, missions, submissions, teams, refresh } = useHost();
   // View options only: they never change the saved order (sort_order).
-  const [byPoints, setByPoints] = useState(false);
+  const [sort, setSort] = useState<MissionSort>("default");
   const [onlyAllDone, setOnlyAllDone] = useState(false);
   const allDone = useMemo(() => doneByAllTeams(missions, submissions, teams), [missions, submissions, teams]);
   const shown = useMemo(() => {
     const list = onlyAllDone ? missions.filter((m) => allDone.has(m.id)) : missions;
-    return byPoints ? sortByPointsDesc(list) : list;
-  }, [missions, allDone, onlyAllDone, byPoints]);
+    return sortMissions(list, sort);
+  }, [missions, allDone, onlyAllDone, sort]);
   // Moving a mission up or down only makes sense in the saved order with nothing filtered out.
-  const canReorder = !byPoints && !onlyAllDone;
+  const canReorder = sort === "default" && !onlyAllDone;
   const [editing, setEditing] = useState<MissionRow | "new" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -141,23 +142,7 @@ export default function HostMissions() {
       )}
       {missions.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-1.5 text-sm">
-          <div className="flex overflow-hidden rounded-md ring-1 ring-zinc-300" role="group" aria-label="Mission order">
-            {(
-              [
-                [false, "Default order"],
-                [true, "Most points"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={label}
-                onClick={() => setByPoints(value)}
-                aria-pressed={byPoints === value}
-                className={cx("px-3 py-1.5 font-bold", byPoints === value ? "bg-navy text-white" : "bg-white text-zinc-600")}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <MissionSortToggle value={sort} onChange={setSort} />
           <button
             onClick={() => setOnlyAllDone((v) => !v)}
             aria-pressed={onlyAllDone}

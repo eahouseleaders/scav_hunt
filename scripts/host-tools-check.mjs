@@ -47,6 +47,7 @@ const newPage = async () => {
 const shot = (page, name) => page.screenshot({ path: `${SHOTS}/tools-${name}.png`, fullPage: true });
 const E = `${base}/e/${EVENT}`;
 const H = `${base}/host/${EVENT}`;
+const isAlphabetical = (titles) => titles.every((t, i) => i === 0 || titles[i - 1].trim().localeCompare(t.trim(), undefined, { sensitivity: "base", numeric: true }) <= 0);
 const isDescending = (titles) => titles.every((t, i) => i === 0 || (pointsOf.get(titles[i - 1]) ?? -1) >= (pointsOf.get(t) ?? -1));
 
 try {
@@ -158,6 +159,49 @@ try {
   check("Host Missions: Most points puts the highest first", sorted.length === missions.length && isDescending(sorted) && sorted[0] === LONG, sorted.map((t) => pointsOf.get(t)).join(", "));
   check("Host Missions: reorder arrows are hidden while sorted by points", (await hp.getByRole("button", { name: /^Move .* up$/ }).count()) === 0);
   await shot(hp, "host-missions-most-points");
+  await hp.getByRole("button", { name: "A to Z" }).click();
+  const hostAz = await hostTitles();
+  check("Host Missions: A to Z sorts by title", hostAz.length === missions.length && isAlphabetical(hostAz), hostAz.map((t) => t.slice(0, 12)).join(" | "));
+  check("Host Missions: reorder arrows are hidden while sorted A to Z", (await hp.getByRole("button", { name: /^Move .* up$/ }).count()) === 0);
+  await shot(hp, "host-missions-a-to-z");
+  await hp.getByRole("button", { name: "Time released" }).click();
+  check("Host Missions: Time released restores the saved order and the arrows", JSON.stringify(await hostTitles()) === JSON.stringify(defaultOrder) && (await hp.getByRole("button", { name: /^Move .* up$/ }).count()) === missions.length);
+  await hp.getByRole("button", { name: "Most points" }).click();
+  // Host banner: app name, event name, then HOST in red with the version at the right.
+  const hb = await hp.locator("header").first().evaluate((h) => {
+    const ps = [...h.querySelectorAll("p")];
+    const find = (t) => ps.find((p) => p.textContent.trim().startsWith(t));
+    const app = find("EA Scavenger Hunt"), host = find("Host"), version = find("Version"), title = h.querySelector("h1");
+    const r = (e) => e.getBoundingClientRect();
+    return {
+      title: title?.textContent,
+      order: r(app).bottom <= r(title).top + 1 && r(title).bottom <= r(host).top + 1,
+      sameRow: Math.abs(r(version).top - r(host).top) < 8,
+      versionRight: r(version).left > r(host).right,
+      version: version.textContent,
+      hostColour: getComputedStyle(host).color,
+      appColour: getComputedStyle(app).color,
+      versionColour: getComputedStyle(version).color,
+      fits: h.scrollWidth <= h.clientWidth,
+    };
+  });
+  check("Host banner: app name, then event name, then Host with the version at the right", hb.order && hb.sameRow && hb.versionRight && hb.fits && hb.version === "Version 1.1" && hb.title.startsWith("Layout Check"), JSON.stringify(hb));
+  check("Host banner: Host is in the brand red, the version in grey", hb.hostColour === hb.appColour && hb.hostColour !== hb.versionColour, `${hb.hostColour} / ${hb.versionColour}`);
+  check("Host pages: the event name is shown once", (await hp.locator("h1").count()) === 1);
+  {
+    const sp = await hp.context().newPage();
+    await sp.goto(H, { waitUntil: "domcontentloaded" });
+    const credit = sp.getByText("Created by Victor Lim ESS2026");
+    await credit.waitFor({ timeout: 40000 });
+    const c = await credit.evaluate((e) => {
+      const cs = getComputedStyle(e), r = e.getBoundingClientRect(), sec = e.parentElement.getBoundingClientRect();
+      return { size: cs.fontSize, align: cs.textAlign, colour: cs.color, last: !e.nextElementSibling, left: Math.round(r.left - sec.left) };
+    });
+    check("Settings: the credit is the last thing on the page, small, grey and left aligned", c.size === "12px" && (c.align === "left" || c.align === "start") && c.last, JSON.stringify(c));
+    await sp.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await shot(sp, "host-settings-credit");
+    await sp.close();
+  }
   const chip = hp.getByRole("button", { name: /^Done by all teams \(\d+\)$/ });
   check("Host Missions: chip counts the missions every team has done", (await chip.textContent()) === "Done by all teams (1)", await chip.textContent());
   await chip.click();
@@ -218,13 +262,18 @@ try {
   const after = await playerTitles();
   check("Player Missions: Most points puts the highest first", after.length === 5 && isDescending(after) && after[0] === LONG, after.map((t) => pointsOf.get(t)).join(", "));
   await shot(hp, "player-missions-most-points");
+  await hp.getByRole("button", { name: "A to Z" }).click();
+  const playerAz = await playerTitles();
+  check("Player Missions: A to Z sorts by title", playerAz.length === 5 && isAlphabetical(playerAz), playerAz.map((t) => t.slice(0, 12)).join(" | "));
+  await shot(hp, "player-missions-a-to-z");
+  await hp.getByRole("button", { name: "Most points" }).click();
   await hp.getByText(/^Completed \(\d+\)$/).click();
   check("Player Missions: the sort applies to the Completed tab too", isDescending(await playerTitles()), (await playerTitles()).map((t) => pointsOf.get(t)).join(", "));
   await hp.reload({ waitUntil: "domcontentloaded" });
   await hp.getByText(/^Remaining \(\d+\)$/).waitFor({ timeout: 40000 });
   check("Player Missions: the choice is remembered after a reload", isDescending(await playerTitles()) && (await hp.getByRole("button", { name: "Most points" }).getAttribute("aria-pressed")) === "true");
-  await hp.getByRole("button", { name: "Default order" }).click();
-  check("Player Missions: Default order restores the host's order", JSON.stringify(await playerTitles()) === JSON.stringify(before));
+  await hp.getByRole("button", { name: "Time released" }).click();
+  check("Player Missions: Time released restores the host's order", JSON.stringify(await playerTitles()) === JSON.stringify(before));
   await hp.context().close();
 
   // ── 3. Become a host: signed-in player ─────────────────────────────
