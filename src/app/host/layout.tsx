@@ -14,8 +14,9 @@ export default function HostLayout({ children }: { children: React.ReactNode }) 
     <Show when="signed-in" fallback={<RedirectToSignIn />}>
       <div className="flex min-h-full flex-1 flex-col">
         <header className="border-b border-zinc-200 bg-white">
-          <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-2 sm:gap-4">
-            <Link href="/host" className="shrink-0" aria-label="Your events">
+          {/* Grid: logo | text | links. The Host / version row spans text and links, so the version sits at the far right. */}
+          <div className="mx-auto grid max-w-5xl grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2 sm:gap-x-4">
+            <Link href="/host" className="row-span-2 shrink-0" aria-label="Your events">
               <EALogo mark className="h-9" />
             </Link>
             {/* Same three rows as the player banner: app name, event name, then role with the version at the right. */}
@@ -23,12 +24,14 @@ export default function HostLayout({ children }: { children: React.ReactNode }) 
             <Suspense fallback={<BannerText eventId={null} />}>
               <RouteBannerText />
             </Suspense>
-            <Link href="/" className="shrink-0 text-sm text-zinc-600 underline-offset-4 hover:underline">
-              {/* Short label on phones so the bar never wraps. */}
-              <span className="sm:hidden">Play</span>
-              <span className="hidden sm:inline">Player app</span>
-            </Link>
-            <UserButton />
+            <div className="col-start-3 row-start-1 flex items-center gap-3 sm:gap-4">
+              <Link href="/" className="shrink-0 text-sm text-zinc-600 underline-offset-4 hover:underline">
+                {/* Short label on phones so the bar never wraps. */}
+                <span className="sm:hidden">Play</span>
+                <span className="hidden sm:inline">Player app</span>
+              </Link>
+              <UserButton />
+            </div>
           </div>
         </header>
         <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-1 flex-col">{children}</div>
@@ -50,19 +53,21 @@ function RouteBannerText() {
 
 function BannerText({ eventId }: { eventId: string | null }) {
   return (
-    <div className="min-w-0 flex-1 leading-tight">
-      {eventId ? (
-        <>
-          <p className="truncate text-[10px] font-bold uppercase tracking-wider text-brand-600">{APP_NAME}</p>
-          <EventName eventId={eventId} />
-        </>
-      ) : (
-        <p className="truncate font-heading text-sm font-bold">{APP_NAME}</p>
-      )}
-      <div className="mt-0.5 flex items-start justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Host</p>
-        <p className="shrink-0 text-[11px] text-zinc-400">Version {APP_VERSION}</p>
+    <>
+      <div className="col-start-2 row-start-1 min-w-0 leading-tight">
+        {eventId ? (
+          <>
+            <p className="truncate text-[10px] font-bold uppercase tracking-wider text-brand-600">{APP_NAME}</p>
+            <EventName eventId={eventId} />
+          </>
+        ) : (
+          <p className="truncate font-heading text-sm font-bold">{APP_NAME}</p>
+        )}
       </div>
-    </div>
+      <div className="col-span-2 col-start-2 row-start-2 mt-0.5 flex items-start justify-between gap-3 leading-tight">
+        <p className="text-xs font-bold uppercase tracking-wider text-brand-600">Host</p>
+        <p className="shrink-0 text-right text-[11px] text-zinc-400">Version {APP_VERSION}</p>
+      </div>
+    </>
   );
 }

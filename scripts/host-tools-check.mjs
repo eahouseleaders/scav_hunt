@@ -183,9 +183,10 @@ try {
       appColour: getComputedStyle(app).color,
       versionColour: getComputedStyle(version).color,
       fits: h.scrollWidth <= h.clientWidth,
+      versionAtRightEdge: Math.abs(r(version).right - (r(version.closest(".grid")).right - parseFloat(getComputedStyle(version.closest(".grid")).paddingRight))) < 2,
     };
   });
-  check("Host banner: app name, then event name, then Host with the version at the right", hb.order && hb.sameRow && hb.versionRight && hb.fits && hb.version === "Version 1.1" && hb.title.startsWith("Layout Check"), JSON.stringify(hb));
+  check("Host banner: app name, then event name, then Host with the version at the right", hb.order && hb.sameRow && hb.versionRight && hb.versionAtRightEdge && hb.fits && hb.version === "Version 1.1" && hb.title.startsWith("Layout Check"), JSON.stringify(hb));
   check("Host banner: Host is in the brand red, the version in grey", hb.hostColour === hb.appColour && hb.hostColour !== hb.versionColour, `${hb.hostColour} / ${hb.versionColour}`);
   check("Host pages: the event name is shown once", (await hp.locator("h1").count()) === 1);
   {
@@ -195,9 +196,11 @@ try {
     await credit.waitFor({ timeout: 40000 });
     const c = await credit.evaluate((e) => {
       const cs = getComputedStyle(e), r = e.getBoundingClientRect(), sec = e.parentElement.getBoundingClientRect();
-      return { size: cs.fontSize, align: cs.textAlign, colour: cs.color, last: !e.nextElementSibling, left: Math.round(r.left - sec.left) };
+      const details = [...document.querySelectorAll("h2")].find((x) => x.textContent === "Details").closest("div").getBoundingClientRect();
+      const below = [...e.parentElement.children].every((x) => x === e || x.getBoundingClientRect().bottom <= r.top + 1 || getComputedStyle(x).position === "fixed" || x.getBoundingClientRect().height === 0);
+      return { size: cs.fontSize, align: cs.textAlign, colour: cs.color, belowDetails: r.top >= details.bottom, below, left: Math.round(r.left - sec.left) };
     });
-    check("Settings: the credit is the last thing on the page, small, grey and left aligned", c.size === "12px" && (c.align === "left" || c.align === "start") && c.last, JSON.stringify(c));
+    check("Settings: the credit is at the very bottom, below Details, small, grey and left aligned", c.size === "12px" && (c.align === "left" || c.align === "start") && c.belowDetails && c.below, JSON.stringify(c));
     await sp.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await shot(sp, "host-settings-credit");
     await sp.close();

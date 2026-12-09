@@ -165,6 +165,7 @@ export default function HostSettings() {
           </div>
         </form>
       </Card>
+      <p className="text-left text-xs text-zinc-400 md:col-span-2">Created by Victor Lim ESS2026</p>
       <Toast message={toast} tone="green" />
     </main>
   );
@@ -227,7 +228,6 @@ function Stats() {
           <span>now</span>
         </div>
       </Card>
-      <p className="mt-6 text-left text-xs text-zinc-400">Created by Victor Lim ESS2026</p>
     </section>
   );
 }
