@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useHost } from "@/components/host-context";
 import { CopyIcon } from "@/components/icons";
@@ -11,6 +11,42 @@ import { Button, Card, ErrorBox, Input, Label, TeamDot, Toast } from "@/componen
 // Colour-blind-safe order (validated with the dataviz palette checker):
 // adjacent pairs stay distinct for deutan/protan/tritan viewers and all clear 3:1 on white.
 const palette = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+
+/** The 8 preset colours, plus a custom colour from the phone or computer's own colour picker. */
+function ColourPicker({ value, onChange, label }: { value: string; onChange: (colour: string) => void; label: string }) {
+  const current = value.toLowerCase();
+  const isCustom = !palette.includes(current);
+  const ring = (on: boolean) => `ring-2 ring-offset-2 ${on ? "ring-zinc-900" : "ring-transparent"}`;
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={label}>
+      {palette.map((c) => (
+        <button
+          type="button"
+          key={c}
+          onClick={() => onChange(c)}
+          aria-pressed={current === c}
+          aria-label={`Colour ${c}`}
+          className={`h-8 w-8 shrink-0 rounded-full ${ring(current === c)}`}
+          style={{ background: c }}
+        />
+      ))}
+      {/* The real colour input covers the pill, so tapping it opens the device's picker. */}
+      <label
+        className={`relative flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-zinc-300 bg-white pl-1 pr-3 text-sm font-semibold text-zinc-700 ${ring(isCustom)}`}
+      >
+        <span className="h-6 w-6 rounded-full border border-zinc-300" style={{ background: isCustom ? value : "conic-gradient(#ec4647, #f2a600, #008a17, #257de0, #6a4ce2, #ec4647)" }} />
+        Custom
+        <input
+          type="color"
+          value={/^#[0-9a-f]{6}$/.test(current) ? current : "#257de0"}
+          onChange={(e) => onChange(e.target.value.toLowerCase())}
+          aria-label={`${label}: custom colour`}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </label>
+    </div>
+  );
+}
 
 export default function HostTeams() {
   const { identity, event, teams, players, refresh } = useHost();
@@ -89,18 +125,7 @@ export default function HostTeams() {
             </div>
             <div>
               <Label>Colour</Label>
-              <div className="flex flex-wrap gap-2">
-                {palette.map((c) => (
-                  <button
-                    type="button"
-                    key={c}
-                    onClick={() => setColour(c)}
-                    className={`h-8 w-8 rounded-full ring-2 ring-offset-2 ${colour === c ? "ring-zinc-900" : "ring-transparent"}`}
-                    style={{ background: c }}
-                    aria-label={c}
-                  />
-                ))}
-              </div>
+              <ColourPicker value={colour} onChange={setColour} label="New team colour" />
             </div>
             <div>
               <Label>Team password (give to the captain)</Label>
@@ -134,6 +159,31 @@ function TeamCard({
   const [name, setName] = useState(team.name);
   const [pw, setPw] = useState("");
   const [shown, setShown] = useState(false);
+  // The picked colour shows straight away. It only applies while the saved colour is still the
+  // one it replaced, so a change from another host (or the save landing) takes over cleanly.
+  const [pending, setPending] = useState<{ from: string; to: string } | null>(null);
+  const colour = pending && pending.from === team.colour ? pending.to : team.colour;
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+  }, []);
+
+  function recolour(next: string) {
+    setError(null);
+    setPending({ from: team.colour, to: next });
+    // Dragging around a colour picker fires many changes; save once it settles.
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(async () => {
+      if (next === team.colour) return;
+      const { error } = await identity.supabase.from("teams").update({ colour: next }).eq("id", team.id);
+      if (error) {
+        setPending(null);
+        return setError(errorMessage(error));
+      }
+      refresh();
+      onToast(`${team.name} colour updated`);
+    }, 400);
+  }
   const [error, setError] = useState<string | null>(null);
 
   async function rename() {
@@ -162,12 +212,16 @@ function TeamCard({
     <Card>
       {/* Phones: the name gets the full first line; the player count and Delete share the next. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <TeamDot colour={team.colour} className="h-5 w-5 shrink-0" />
+        <TeamDot colour={colour} className="h-5 w-5 shrink-0" />
         <Input value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} aria-label="Team name" className="min-w-0 flex-1 basis-40 font-semibold sm:max-w-xs" />
         <div className="flex w-full items-center justify-between gap-3 sm:contents">
           <span className="text-sm text-zinc-500">{members} player{members === 1 ? "" : "s"}</span>
           <Button variant="ghost" className="-my-1 px-3 py-2 text-sm text-red-600 sm:ml-auto" onClick={remove}>Delete</Button>
         </div>
+      </div>
+      <div className="mt-3">
+        <p className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">Colour</p>
+        <ColourPicker value={colour} onChange={recolour} label={`${team.name} colour`} />
       </div>
       {password !== undefined && (
         <div className="mt-3">

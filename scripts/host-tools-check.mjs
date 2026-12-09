@@ -112,13 +112,36 @@ try {
   const fresh = hp.locator("section > div").filter({ has: hp.locator(`input[value="${charlie.name}"]`) });
   await fresh.getByRole("button", { name: "Show" }).click();
   check("Teams: setting a password makes it appear without a reload", (await fresh.getByText("charlie-fresh", { exact: true }).count()) === 1);
-  await hp.locator("aside input").nth(0).fill("Fourth House");
-  await hp.locator("aside input").nth(1).fill("delta-pass");
+  // Team colour: a preset, then a custom colour, on a team that already exists.
+  const colourOf = async (id) => (await admin.from("teams").select("colour").eq("id", id).single()).data.colour;
+  const savedColour = async (id, want) => {
+    for (let i = 0; i < 20; i++) {
+      if ((await colourOf(id)) === want) return true;
+      await hp.waitForTimeout(300);
+    }
+    return false;
+  };
+  const bravoColours = bravoCard.getByRole("group", { name: `${bravo.name} colour` });
+  check("Teams: the team's current colour is marked", (await bravoColours.getByRole("button", { name: `Colour ${bravo.colour}` }).getAttribute("aria-pressed")) === "true");
+  await bravoColours.getByRole("button", { name: "Colour #6a4ce2" }).click();
+  check("Teams: picking a preset colour saves it", await savedColour(bravo.id, "#6a4ce2"), await colourOf(bravo.id));
+  await bravoColours.locator('input[type="color"]').fill("#123abc");
+  check("Teams: picking a custom colour saves it", await savedColour(bravo.id, "#123abc"), await colourOf(bravo.id));
+  check("Teams: the card's dot shows the new colour", (await bravoCard.locator("span.rounded-full.h-5").first().evaluate((el) => getComputedStyle(el).backgroundColor)) === "rgb(18, 58, 188)");
+  const guestSees = await guest.from("teams").select("colour").eq("id", bravo.id).single();
+  check("Teams: players see the new colour", guestSees.data?.colour === "#123abc", JSON.stringify(guestSees.data));
+  const playerRecolour = await guest.from("teams").update({ colour: "#000000" }).eq("id", bravo.id).select();
+  check("Teams: a player can't change a team's colour", (playerRecolour.data?.length ?? 0) === 0 && (await colourOf(bravo.id)) === "#123abc");
+  await shot(hp, "teams-colour-changed");
+  await hp.locator("aside").locator('input[type="color"]').fill("#0a7a5a");
+  await hp.locator("aside input:not([type=color])").nth(0).fill("Fourth House");
+  await hp.locator("aside input:not([type=color])").nth(1).fill("delta-pass");
   await hp.getByRole("button", { name: "Add team" }).click();
   const delta = hp.locator("section > div").filter({ has: hp.locator('input[value="Fourth House"]') });
   await delta.getByRole("button", { name: "Show" }).click({ timeout: 20000 });
   check("Teams: a new team's password shows straight away", (await delta.getByText("delta-pass", { exact: true }).count()) === 1);
   await shot(hp, "teams-after-changes");
+  check("Teams: a new team can be made with a custom colour", (await admin.from("teams").select("colour").eq("event_id", EVENT).eq("name", "Fourth House").single()).data?.colour === "#0a7a5a");
   await admin.from("teams").delete().eq("event_id", EVENT).eq("name", "Fourth House");
 
   // Host Missions: sort and filter are views only.
@@ -176,6 +199,18 @@ try {
   // Player Missions sort (same browser; the host plays on the first team).
   await hp.goto(`${E}/missions`, { waitUntil: "domcontentloaded" });
   await hp.getByText(/^Remaining \(\d+\)$/).waitFor({ timeout: 40000 });
+  // Player banner: title, then the team name (in full) with the version at the right.
+  const bannerText = (await hp.locator("header").first().innerText()).split(/[ \n\t]+/).join(" ");
+  check("Banner: shows the whole team name", bannerText.includes(alpha.name), bannerText.slice(0, 160));
+  check("Banner: shows Version 1.1", bannerText.includes("Version 1.1"));
+  const rows = await hp.locator("header").first().evaluate((h) => {
+    const y = (sel) => h.querySelector(sel)?.getBoundingClientRect();
+    const title = y("h1"), team = [...h.querySelectorAll("p")].find((p) => p.querySelector("span.rounded-full"))?.getBoundingClientRect();
+    const version = [...h.querySelectorAll("p")].find((p) => p.textContent.startsWith("Version"));
+    const v = version.getBoundingClientRect();
+    return { teamBelowTitle: team.top >= title.bottom - 1, sameRow: Math.abs(v.top - team.top) < 12, versionRight: v.left > team.left + 40, versionColour: getComputedStyle(version).color, versionSize: getComputedStyle(version).fontSize };
+  });
+  check("Banner: team name sits under the title, with the version on the same row at the right", rows.teamBelowTitle && rows.sameRow && rows.versionRight, JSON.stringify(rows));
   const playerTitles = () => hp.locator("main ul > li button span.line-clamp-2.font-semibold").allTextContents();
   const before = await playerTitles();
   check("Player Missions: starts in the default order", before.length === 5 && !isDescending(before), before.map((t) => pointsOf.get(t)).join(", "));

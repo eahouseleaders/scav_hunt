@@ -31,7 +31,7 @@ import { EALogo } from "@/components/brand";
 import { ClockIcon } from "@/components/icons";
 import { LiveMoments } from "@/components/live-moments";
 import { WelcomeIntro } from "@/components/welcome-intro";
-import { APP_NAME } from "@/lib/brand";
+import { APP_NAME, APP_VERSION } from "@/lib/brand";
 import type { SubmissionRow } from "@/lib/types";
 
 export function EventShell({ eventId, children }: { eventId: string; children: React.ReactNode }) {
@@ -130,15 +130,19 @@ export function EventShell({ eventId, children }: { eventId: string; children: R
       <header className="sticky top-0 z-20 w-full border-b border-zinc-200 bg-white/95 backdrop-blur">
         <div className="mx-auto w-full max-w-lg md:max-w-3xl">
           <div className="flex items-center gap-3 px-4 py-2">
-            <EALogo mark className="h-9" />
+            <EALogo mark className="h-9 shrink-0" />
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate text-[10px] font-bold uppercase tracking-wider text-brand-600">{APP_NAME}</p>
               <h1 className="truncate text-base font-bold">{e.name}</h1>
+              {/* The team gets its own row, so a long name wraps instead of being cut off; the version sits at the right. */}
+              <div className="mt-0.5 flex items-start justify-between gap-3">
+                <p className="flex min-w-0 items-start gap-1.5 text-sm text-zinc-600">
+                  <TeamDot colour={value.team.colour} className="mt-1" />
+                  <span className="min-w-0 wrap-anywhere">{value.team.name}</span>
+                </p>
+                <p className="shrink-0 pt-0.5 text-[11px] text-zinc-400">Version {APP_VERSION}</p>
+              </div>
             </div>
-            <span className="flex shrink-0 items-center gap-1.5 text-sm text-zinc-600">
-              <TeamDot colour={value.team.colour} />
-              <span className="max-w-24 truncate">{value.team.name}</span>
-            </span>
           </div>
           {banner && <div className={`${banner.tone} px-4 py-1.5 text-center text-sm font-semibold text-white`}>{banner.text}</div>}
           <UploadQueueBanner pending={uploads.pending} active={uploads.active} />
